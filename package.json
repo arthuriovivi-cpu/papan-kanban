@@ -1,0 +1,11 @@
+{
+  "name": "papan-kanban",
+  "version": "1.0.0",
+  "description": "Numpuk: papan kanban untuk tugas kuliah, dengan stopmap yang diseret ke meja dosen.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test \"test/*.test.js\""
+  }
+}

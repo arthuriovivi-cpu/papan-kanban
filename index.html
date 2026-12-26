@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Numpuk | Papan tugas kuliah</title>
+    <meta
+      name="description"
+      content="Papan kanban untuk tugas kuliah. Tiap tugas jadi stopmap warna, diseret sampai ke meja dosen."
+    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1c1f" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <main class="page" id="halaman">
+      <header class="top">
+        <h1 class="brand"><img src="favicon.svg" alt="" width="32" height="32" />Numpuk</h1>
+        <button class="solid new" id="baru" type="button">Tugas baru</button>
+        <label class="search">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
+          <input
+            id="cari"
+            type="search"
+            placeholder="Cari tugas"
+            aria-label="Cari tugas"
+            autocomplete="off"
+          />
+          <kbd>/</kbd>
+        </label>
+        <p class="summary" id="ringkasan" aria-live="polite">Membuka papan…</p>
+        <p class="sample" id="contoh" hidden>
+          <span>Ini tugas contoh.</span>
+          <button class="link" id="hapus-contoh" type="button">Mulai dari papan kosong</button>
+        </p>
+        <p class="warning" id="peringatan" role="alert" hidden></p>
+        <div class="filters" id="saringan" role="group" aria-label="Saring tugas"></div>
+      </header>
+
+      <nav class="tabs" id="tab" aria-label="Kolom"></nav>
+
+      <div class="board" id="papan">
+        <section class="column" data-column="belum" aria-labelledby="judul-belum">
+          <div class="column-head">
+            <h2 id="judul-belum">Belum mulai</h2>
+            <span class="count" id="jumlah-belum"></span>
+            <button class="link tool" id="urutkan" type="button">Urutkan deadline</button>
+          </div>
+          <form class="composer folder abu" id="tulis" autocomplete="off">
+            <div class="tab">
+              <select id="tulis-matkul" aria-label="Mata kuliah"></select>
+            </div>
+            <div class="front">
+              <svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <textarea
+                id="tulis-judul"
+                rows="1"
+                maxlength="200"
+                placeholder="Tulis tugas baru"
+                aria-label="Tugas baru"
+                aria-describedby="tulis-bantuan"
+                enterkeyhint="done"
+              ></textarea>
+              <kbd>N</kbd>
+              <div class="composer-more">
+                <div class="days" id="tulis-hari" role="group" aria-label="Deadline"></div>
+                <div class="meta">
+                  <p id="tulis-bantuan">Contoh: Laporan modul 5 #jarkom besok 23.59</p>
+                  <button class="next" type="submit">Tambah</button>
+                </div>
+              </div>
+            </div>
+          </form>
+          <ul class="list" id="daftar-belum"></ul>
+        </section>
+
+        <section class="column" data-column="jalan" aria-labelledby="judul-jalan">
+          <div class="column-head">
+            <h2 id="judul-jalan">Dikerjakan</h2>
+            <span class="count" id="jumlah-jalan"></span>
+            <select
+              class="tool"
+              id="batas"
+              aria-label="Batas tugas yang dikerjakan sekaligus"
+            ></select>
+          </div>
+          <ul class="list" id="daftar-jalan"></ul>
+        </section>
+
+        <section class="column" data-column="cek" aria-labelledby="judul-cek">
+          <div class="column-head">
+            <h2 id="judul-cek">Tinggal dicek</h2>
+            <span class="count" id="jumlah-cek"></span>
+          </div>
+          <ul class="list" id="daftar-cek"></ul>
+        </section>
+
+        <section class="column lecturer" data-column="tumpuk" aria-labelledby="judul-tumpuk">
+          <div class="nameplate">
+            <h2 id="judul-tumpuk">Meja dosen</h2>
+            <span id="jumlah-tumpuk"></span>
+          </div>
+          <ul class="list pile" id="daftar-tumpuk"></ul>
+          <button
+            class="link fan"
+            id="buka-tumpukan"
+            type="button"
+            aria-expanded="false"
+            aria-controls="daftar-tumpuk"
+          >
+            Lihat semua
+          </button>
+          <svg class="clutter" viewBox="0 0 300 170" aria-hidden="true">
+            <!-- pulpen merah untuk mengoreksi -->
+            <g transform="rotate(-24 96 96)">
+              <rect
+                x="22"
+                y="92"
+                width="150"
+                height="13"
+                rx="6.5"
+                fill="#06281d"
+                opacity="0.35"
+                transform="translate(4 9)"
+              />
+              <path fill="#d8d5c8" d="m22 98 16-6v13z" />
+              <path fill="#3a3a3f" d="m22 98 6-2.2v4.7z" />
+              <rect x="38" y="92" width="86" height="13" fill="#d9413a" />
+              <rect x="38" y="92" width="86" height="4" fill="#ee6a5f" />
+              <rect x="122" y="91" width="52" height="15" rx="4" fill="#b02c28" />
+              <rect x="134" y="88" width="40" height="4" rx="2" fill="#e9e6da" />
+            </g>
+            <!-- kopi hitam -->
+            <circle cx="222" cy="92" r="60" fill="#06281d" opacity="0.35" />
+            <circle cx="216" cy="82" r="60" fill="#f3f0e6" />
+            <circle cx="216" cy="82" r="49" fill="none" stroke="#d5d1c1" stroke-width="2" />
+            <circle cx="216" cy="82" r="37" fill="#ffffff" />
+            <circle cx="216" cy="82" r="31" fill="#3b2116" />
+            <path fill="#5d3825" d="M191 74a27 27 0 0 1 34-17 31 31 0 0 0-34 17Z" />
+            <path
+              fill="none"
+              stroke="#ffffff"
+              stroke-width="9"
+              stroke-linecap="round"
+              d="M250 70c12-3 19 3 19 12s-7 15-19 12"
+            />
+          </svg>
+        </section>
+      </div>
+      <p class="keys" aria-hidden="true">
+        <kbd>Spasi</kbd> angkat <kbd>Enter</kbd> buka <kbd>←</kbd> <kbd>→</kbd> pindah kartu
+      </p>
+    </main>
+
+    <dialog class="detail" id="detail" aria-label="Rincian tugas">
+      <form method="dialog" class="folder abu" id="detail-form">
+        <div class="tab"><select id="detail-matkul" aria-label="Mata kuliah"></select></div>
+        <div class="paper">
+          <textarea id="detail-judul" rows="1" maxlength="200" aria-label="Judul tugas"></textarea>
+          <fieldset class="places" id="detail-posisi">
+            <legend>Posisi</legend>
+          </fieldset>
+          <div class="fields">
+            <label>Deadline <input type="date" id="detail-tanggal" /></label>
+            <label>Jam <input type="time" id="detail-jam" /></label>
+            <button class="link" type="button" id="detail-tanpa-deadline">Hapus deadline</button>
+          </div>
+          <div class="steps">
+            <h3>Langkah <span id="detail-hitung"></span></h3>
+            <ul id="detail-langkah"></ul>
+            <input
+              id="detail-langkah-baru"
+              maxlength="160"
+              placeholder="Tambah langkah"
+              aria-label="Tambah langkah"
+              enterkeyhint="done"
+            />
+          </div>
+          <label class="note"
+            >Catatan <textarea id="detail-catatan" rows="3" maxlength="4000"></textarea>
+          </label>
+          <div class="actions">
+            <button class="link" type="button" id="detail-hapus">Hapus tugas</button>
+            <button class="solid" value="tutup">Tutup</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="labels" id="matkul" aria-labelledby="matkul-judul">
+      <form method="dialog" id="matkul-form">
+        <h2 id="matkul-judul">Mata kuliah</h2>
+        <p>Warna stopmapnya ikut warna mata kuliah.</p>
+        <ul id="matkul-daftar"></ul>
+        <div class="add">
+          <input
+            id="matkul-baru"
+            maxlength="60"
+            placeholder="Tambah mata kuliah"
+            aria-label="Tambah mata kuliah"
+            enterkeyhint="done"
+          />
+        </div>
+        <div class="actions"><button class="solid" value="tutup">Tutup</button></div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="kabar" role="status"></div>
+    <p class="hidden-text" id="kabar-geser" aria-live="assertive"></p>
+    <noscript>
+      <p class="blank">Papan ini butuh JavaScript. Nyalakan dulu di pengaturan browser.</p>
+    </noscript>
+    <p class="blank" id="lewat-server" hidden>
+      <span>
+        Halaman ini perlu dibuka lewat server lokal, bukan klik dua kali. Di VS Code, klik
+        <strong>Go Live</strong> di pojok kanan bawah.
+      </span>
+    </p>
+    <script>
+      // Browser menolak memuat modul JavaScript dari file://, jadi papannya tidak akan jalan.
+      if (location.protocol === "file:") document.getElementById("lewat-server").hidden = false;
+    </script>
+  </body>
+</html>
