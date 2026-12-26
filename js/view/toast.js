@@ -2,8 +2,8 @@ import { $, el } from "../dom.js";
 
 let timer;
 
-/** Kabar singkat di bawah layar, dengan satu tindakan kalau perlu. */
-export function toast(text, action) {
+/** Kabar singkat di bawah layar, dengan satu tindakan kalau perlu. Tanpa teks, kabarnya ditutup. */
+export function toast(text, action, { stays = false } = {}) {
   const box = $("kabar");
   clearTimeout(timer);
   const hide = () => {
@@ -11,9 +11,13 @@ export function toast(text, action) {
     box.classList.remove("is-shown");
     timer = setTimeout(() => box.replaceChildren(), 200);
   };
+  if (text === null) {
+    hide();
+    return;
+  }
   const wait = () => {
     clearTimeout(timer);
-    timer = setTimeout(hide, 6000);
+    if (!stays) timer = setTimeout(hide, 6000);
   };
 
   const button = action && el("button", { type: "button" }, action.label);

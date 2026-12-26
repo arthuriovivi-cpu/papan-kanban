@@ -1,7 +1,7 @@
 // Daftar mata kuliah: ganti nama, warna, tambah, dan hapus.
 
 import { addLabel, newId, removeLabel, updateLabel } from "../board.js";
-import { $, el } from "../dom.js";
+import { $, closeFromOutside, el } from "../dom.js";
 import { COLORS } from "../labels.js";
 
 export function createLabelDialog({ store, onClose }) {
@@ -29,6 +29,7 @@ export function createLabelDialog({ store, onClose }) {
         );
         color.value = label.color;
         color.addEventListener("change", () => {
+          row.className = color.value;
           color.className = color.value;
           store.preview(updateLabel(store.board, label.id, { color: color.value }));
         });
@@ -49,7 +50,8 @@ export function createLabelDialog({ store, onClose }) {
           draw();
           input.focus();
         });
-        return el("li", {}, color, name, remove);
+        const row = el("li", { class: label.color }, name, color, remove);
+        return row;
       }),
     );
   }
@@ -72,7 +74,7 @@ export function createLabelDialog({ store, onClose }) {
   });
   input.addEventListener("change", add);
 
-  dialog.addEventListener("click", (event) => event.target === dialog && dialog.close());
+  closeFromOutside(dialog);
   dialog.addEventListener("close", () => {
     onClose({ start });
     resolve?.(created);

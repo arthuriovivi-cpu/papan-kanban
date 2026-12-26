@@ -16,7 +16,7 @@ import {
   sortByDue,
 } from "./board.js";
 import { deadline, describeDue } from "./dates.js";
-import { $, el, setText } from "./dom.js";
+import { $, el, setText, shorten } from "./dom.js";
 import { NO_FILTER, isFiltering, matches } from "./filter.js";
 import { sampleBoard } from "./sample.js";
 import { KEY, loadBoard, readBoard, saveBoard } from "./storage.js";
@@ -28,14 +28,19 @@ import { enableDrag } from "./view/drag.js";
 import { createFilters, summarize } from "./view/filters.js";
 import { enableKeyboard } from "./view/keyboard.js";
 import { createLabelDialog } from "./view/labels.js";
-import { fly, land, nudge, pressStamp, reflow } from "./view/motion.js";
+import { createLamp } from "./view/lamp.js";
+import { deal, fly, land, nudge, peek, reflow } from "./view/motion.js";
+import { createStamper } from "./view/stamper.js";
 import { toast } from "./view/toast.js";
+import { celebrate } from "./view/victory.js";
 
 const page = $("halaman");
 const loaded = loadBoard(localStorageOrNull());
 const store = createStore(loaded.board ?? sampleBoard(new Date()), update);
 let filter = NO_FILTER;
 let dropped = null; // kartu yang baru dilepas dan diterbangkan sendiri oleh onDrop
+let missed = null; // papan dari tab lain yang datang saat tab ini sedang sibuk
+const isTouch = matchMedia("(hover: none)").matches;
 
 /** Beberapa browser melempar kesalahan hanya karena localStorage disentuh. */
 function localStorageOrNull() {
@@ -71,7 +76,14 @@ const labelDialog = createLabelDialog({
   store,
   onClose({ start }) {
     // Kalau dibuka dari rincian tugas, perubahan ini ikut satu langkah urungkan di sana.
-    if (!detail.isOpen()) store.change(store.board, { from: start });
+    if (detail.isOpen()) return;
+    store.change(store.board, { from: start });
+    const left = new Set(store.board.labels.map(({ id }) => id));
+    const gone = start.labels.filter(({ id }) => !left.has(id));
+    if (gone.length === 0) return;
+    const names =
+      gone.length === 1 ? `“${shorten(gone[0].name, 32)}”` : `${gone.length} mata kuliah`;
+    toast(`${names} dihapus`, { label: "Urungkan", run: undo });
   },
 });
 
@@ -81,11 +93,36 @@ const detail = createDetail({
   onRemove(id, start) {
     const { title } = store.board.tasks[id];
     store.change(removeTask(store.board, id), { from: start });
-    toast(`“${title}” dihapus`, { label: "Urungkan", run: undo });
+    toast(`“${shorten(title, 48)}” dihapus`, { label: "Urungkan", run: undo });
   },
-  onClose({ id, start }) {
+  onClose({ id, start, from }) {
+    const changed = store.board !== start;
     store.change(store.board, { from: start });
-    if (columns.card(id)?.node.isConnected) columns.card(id).open.focus({ preventScroll: true });
+    const column = columnOf(store.board, id);
+    const moved = column !== columnOf(start, id);
+    if (moved) announce(id, column);
+    // Tanpa keyboard tidak ada Ctrl+Z, jadi tombolnya harus terlihat.
+    else if (changed && isTouch) {
+      toast("Perubahan disimpan", { label: "Urungkan", run: undo });
+    }
+
+    const { node, open } = columns.card(id) ?? {};
+    if (!node?.isConnected) return;
+    open.focus({ preventScroll: true });
+    if (from && !isOffscreen(node)) {
+      land(node, from, { prepare: moved && column === DONE ? stampFloat : undefined });
+    }
+  },
+});
+
+const stamper = createStamper({
+  onPick: handIn,
+  onArm(armed) {
+    if (!armed) toast(null);
+    else {
+      const cancel = { label: "Batal", run: stamper.disarm };
+      toast("Pilih map yang sudah selesai", cancel, { stays: true });
+    }
   },
 });
 
@@ -120,16 +157,22 @@ const composer = createComposer({
 
 /** Dipanggil tiap kali papan berubah. */
 function update(board) {
+  missed = null;
   if (!saveBoard(localStorageOrNull(), board)) {
     warn("Browser ini tidak mengizinkan penyimpanan, jadi papan akan hilang saat halaman ditutup.");
   }
   reflow(columns.all(), draw, {
     skip: dropped,
     fallback: tabWhenHidden,
-    onLand: (card, from) => {
-      if (card.closest(".pile") && from !== columns.lists[DONE]) pressStamp(card);
-    },
+    // Tugas yang selesai dicap dulu di tempatnya, baru terbang ke meja dosen.
+    prepare: (card, from) =>
+      card.closest(".pile") && from !== columns.lists[DONE] ? stampFloat : undefined,
   });
+}
+
+function stampFloat(float) {
+  float.classList.add("is-uninked");
+  return stamper.press(float);
 }
 
 function draw() {
@@ -141,11 +184,17 @@ function draw() {
   $("contoh").hidden = !hasSamples(state.board);
 }
 
-/** Di HP, kartu yang pindah ke kolom yang tidak terlihat terbang ke tabnya. */
-function tabWhenHidden(card) {
+/** Di layar sempit, sebagian kolom berada di luar layar. */
+function isOffscreen(card) {
   const { left, right } = card.getBoundingClientRect();
-  if (right > 8 && left < innerWidth - 8) return null;
-  return columns.tab(card.closest(".column").dataset.column).getBoundingClientRect();
+  return right <= 8 || left >= innerWidth - 8;
+}
+
+/** Di HP, kartu yang pindah ke kolom yang tidak terlihat terbang ke gambar kecilnya. */
+function tabWhenHidden(card) {
+  if (!isOffscreen(card)) return null;
+  const tab = columns.tab(card.closest(".column").dataset.column).getBoundingClientRect();
+  return tab.width > 0 ? tab : null;
 }
 
 let summaryKey = "";
@@ -163,31 +212,45 @@ function drawSummary({ board, now }) {
       { text: "Tampilkan semua", run: clearFilter },
     ];
   } else {
-    parts = [summarize(board, urgent)];
+    parts = [];
     if (urgent.length > 0) {
       const [{ task, said }] = urgent;
       const late = said.state === "late";
       const when = said.day.replace(/^(Hari ini|Besok|Lusa|Lewat|Baru)/, (word) =>
         word.toLowerCase(),
       );
+      const lead = late ? "Paling mendesak:" : "Paling dekat:";
       parts.push(
-        el("br"),
-        late ? "Paling mendesak: " : "Paling dekat: ",
-        { text: task.title, run: () => showCard(task.id) },
-        `, ${when}${said.time && ` pukul ${said.time}`}.`,
+        el("span", { class: "lead" }, lead),
+        " ",
+        { text: shorten(task.title, 72), card: task.id },
+        " ",
+        el("span", { class: `when is-${said.state}` }, when, said.time && ` pukul ${said.time}`),
+        el("span", { class: "dot" }, "."),
       );
+    } else {
+      parts.push(summarize(board));
+    }
+    if (openTasks(board).length === 0 && board.columns[DONE].length > 0) {
+      parts.push(" ", { text: "Rayakan lagi", run: () => win(0) });
     }
   }
 
-  const key = parts.map((part) => part.text ?? part.id ?? part).join("|");
+  const key = parts.map((part) => part.text ?? part.textContent ?? part).join("|");
   if (key === summaryKey) return;
   summaryKey = key;
   $("ringkasan").replaceChildren(
     ...parts.map((part) => {
-      if (!part.run) return part;
-      const button = el("button", { type: "button" }, part.text);
-      button.addEventListener("click", part.run);
-      return button;
+      if (!part.text) return part;
+      const node = part.card
+        ? el("a", { href: `#${part.card}` }, part.text)
+        : el("button", { type: "button" }, part.text);
+      node.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (part.card) showCard(part.card);
+        else part.run();
+      });
+      return node;
     }),
   );
 }
@@ -221,46 +284,99 @@ function undo() {
   if (store.undo()) toast("Diurungkan", { label: "Ulangi", run: () => store.redo() });
 }
 
-/** Tombol di kartu: maju satu kolom tanpa menyeret. */
-function advance(id) {
-  const column = columnOf(store.board, id);
-  const target = COLUMN_IDS[COLUMN_IDS.indexOf(column) + 1];
-  const { title } = store.board.tasks[id];
+const nameOf = (column) => COLUMNS.find(({ id }) => id === column).name;
+
+/** Pindahkan tugas ke atas kolom lain, dari tombol, geseran, atau stempel. */
+function send(id, target) {
   const [before] = store.board.columns[target].filter(isVisible);
   store.change(moveTask(store.board, id, target, target === DONE ? {} : { before }));
+  announce(id, target);
+}
 
-  const { name } = COLUMNS.find((entry) => entry.id === target);
-  say(`${title} dipindah ke ${name}.`);
-  if (tabWhenHidden(columns.card(id).node)) {
-    toast(`Dipindah ke ${name}`, { label: "Urungkan", run: undo });
-  } else {
-    columns.card(id).open.focus({ preventScroll: true });
+function announce(id, target, wait) {
+  say(`${store.board.tasks[id].title} dipindah ke ${nameOf(target)}.`);
+  const last = target === DONE && openTasks(store.board).length === 0;
+  if (last) win(wait);
+  if (last || isOffscreen(columns.card(id).node)) {
+    toast(`Dipindah ke ${nameOf(target)}`, { label: "Urungkan", run: undo });
   }
+}
+
+/** Tombol di kartu: maju satu kolom tanpa menyeret. */
+function advance(id) {
+  send(id, COLUMN_IDS[COLUMN_IDS.indexOf(columnOf(store.board, id)) + 1]);
+  const { node, open } = columns.card(id);
+  if (!isOffscreen(node)) open.focus({ preventScroll: true });
+}
+
+function handIn(id) {
+  stamper.disarm();
+  send(id, DONE);
+}
+
+/** Meja sudah kosong. Tunggu map terakhir mendarat, baru dirayakan. */
+function win(wait = 1100) {
+  const pile = columns.lists[DONE];
+  setTimeout(() => {
+    if (openTasks(store.board).length > 0) return;
+    const hidden = tabWhenHidden(pile) !== null;
+    celebrate([...pile.children], hidden ? columns.tab(DONE) : pile);
+  }, wait);
+}
+
+/** Setelah satu map maju, map di bawahnya naik ke tempat yang sama. Ketukan ganda tidak dihitung. */
+let lastPress = { time: -Infinity, x: 0, y: 0 };
+function isRepeat({ detail: clicks, timeStamp: time, clientX: x, clientY: y }) {
+  if (clicks === 0) return false; // dari keyboard
+  const near = Math.hypot(x - lastPress.x, y - lastPress.y) < 28;
+  if (near && time - lastPress.time < 450) return true;
+  lastPress = { time, x, y };
+  return false;
 }
 
 page.addEventListener("click", (event) => {
   const card = event.target.closest(".folder[data-id]");
   if (!card) return;
-  if (event.target.closest(".next")) advance(card.dataset.id);
-  else if (event.target.closest(".open")) detail.open(card.dataset.id);
+  const { id } = card.dataset;
+  if (stamper.isArmed()) {
+    if (columnOf(store.board, id) !== DONE) handIn(id);
+  } else if (event.target.closest(".next")) isRepeat(event) || advance(id);
+  else if (event.target.closest(".open")) detail.open(id, card.getBoundingClientRect());
 });
 
 const drag = enableDrag({
   page,
   columns,
   onStart: (card) => say(`${store.board.tasks[card.dataset.id].title} diangkat.`),
-  async onDrop({ card, float, column, before, after }) {
+  async onDrop({ card, float, column, before, after, overTab }) {
     const { id } = card.dataset;
     const from = columnOf(store.board, id);
     dropped = card;
     store.change(moveTask(store.board, id, column, { before, after }));
     dropped = null;
     draw(); // tempatnya bisa tidak berubah, jadi pastikan papan kembali rapi
+    if (overTab && isOffscreen(card)) {
+      await tuckAway({ card, float, column, isNew: from !== column });
+      return;
+    }
     card.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const isNew = column === DONE && from !== DONE;
+    card.classList.toggle("is-uninked", isNew);
+    float.classList.toggle("is-done", column === DONE);
+    float.classList.toggle("is-uninked", isNew);
     await fly(card, { from: float });
     card.classList.remove("is-source");
-    if (column === DONE && from !== DONE) pressStamp(card);
-    say(`${store.board.tasks[id]?.title} ditaruh di ${COLUMNS.find((c) => c.id === column).name}.`);
+    if (isNew) await stamper.press(card);
+    card.classList.remove("is-uninked");
+    announceDrop(id, column);
+  },
+  onSwipe({ card, float, column }) {
+    const { id } = card.dataset;
+    const [first] = store.board.columns[column].filter(isVisible);
+    dropped = card;
+    store.change(moveTask(store.board, id, column, column === DONE ? {} : { before: first }));
+    dropped = null;
+    tuckAway({ card, float, column, isNew: true });
   },
   async onCancel({ card, float, putBack }) {
     reflow(columns.all(), () => putBack() && draw(), { skip: card });
@@ -268,6 +384,28 @@ const drag = enableDrag({
     card.classList.remove("is-source");
   },
 });
+
+/** Kartu yang dilepas menuju kolomnya. Kalau kolomnya tidak terlihat, ke bilah bawah. */
+async function tuckAway({ card, float, column, isNew }) {
+  const { id } = card.dataset;
+  const to = tabWhenHidden(card);
+  if (isNew) announce(id, column);
+  if (isNew && column === DONE) {
+    float.className = `${card.className} is-floating is-uninked`;
+    float.classList.remove("is-source");
+    for (const child of float.children) child.style.visibility = "visible";
+    float.querySelector(".stamp").replaceWith(card.querySelector(".stamp").cloneNode(true));
+    await stamper.press(float);
+  }
+  await fly(card, { from: float, to: to ?? undefined, shrink: Boolean(to) });
+  card.classList.remove("is-source");
+}
+
+function announceDrop(id, column) {
+  if (columnOf(store.board, id) !== column) return; // keburu diurungkan
+  if (column === DONE && openTasks(store.board).length === 0) announce(id, column, 300);
+  else say(`${store.board.tasks[id].title} ditaruh di ${nameOf(column)}.`);
+}
 
 const keyboard = enableKeyboard({
   page,
@@ -278,9 +416,11 @@ const keyboard = enableKeyboard({
   preview: (board) => store.preview(board),
   onDrop({ id, start }) {
     store.change(store.board, { from: start });
-    if (columnOf(store.board, id) === DONE && columnOf(start, id) !== DONE) {
-      pressStamp(columns.card(id).node);
-    }
+    if (columnOf(store.board, id) !== DONE || columnOf(start, id) === DONE) return;
+    const { node } = columns.card(id);
+    node.classList.add("is-uninked");
+    stamper.press(node);
+    if (openTasks(store.board).length === 0) announce(id, DONE);
   },
 });
 
@@ -291,7 +431,12 @@ $("cari").addEventListener("keydown", (event) => {
   setFilter({ text: "" });
   event.target.blur();
 });
-$("urutkan").addEventListener("click", () => store.change(sortByDue(store.board, "belum")));
+$("urutkan").addEventListener("click", () => {
+  const before = store.board;
+  store.change(sortByDue(before, "belum"));
+  if (store.board === before) toast("Sudah urut menurut deadline");
+  else toast("Diurutkan menurut deadline", { label: "Urungkan", run: undo });
+});
 $("batas").addEventListener("change", (event) =>
   store.change(setLimit(store.board, Number(event.target.value))),
 );
@@ -306,7 +451,10 @@ $("hapus-contoh").addEventListener("click", () => {
 });
 
 const isBusy = () =>
-  drag.isActive() || keyboard.isLifting() || document.querySelector("dialog[open]") !== null;
+  drag.isActive() ||
+  stamper.isBusy() ||
+  keyboard.isLifting() ||
+  document.querySelector("dialog[open]") !== null;
 
 document.addEventListener("keydown", (event) => {
   if (isBusy() || event.target.closest("input, textarea, select")) return;
@@ -327,16 +475,31 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
 });
 
-// Papan yang sama terbuka di tab lain.
+// Papan yang sama terbuka di tab lain. Kalau sedang sibuk, disusulkan setelahnya.
 addEventListener("storage", (event) => {
-  if (event.key !== KEY || !event.newValue || isBusy()) return;
-  const board = readBoard(event.newValue);
-  if (board) store.replace(board);
+  if (event.key !== KEY || !event.newValue) return;
+  missed = event.newValue;
+  catchUp();
 });
+for (const dialog of document.querySelectorAll("dialog")) {
+  dialog.addEventListener("close", catchUp);
+}
+
+function catchUp() {
+  if (missed === null || isBusy()) return;
+  const board = readBoard(missed);
+  missed = null;
+  if (board) store.replace(board);
+}
 
 // "Besok" berubah jadi "Hari ini" lewat tengah malam, dan "Lewat 5 menit" terus bertambah.
-setInterval(() => isBusy() || draw(), 30_000);
-document.addEventListener("visibilitychange", () => document.hidden || isBusy() || draw());
+function refresh() {
+  if (document.hidden || isBusy()) return;
+  catchUp();
+  draw();
+}
+setInterval(refresh, 30_000);
+document.addEventListener("visibilitychange", refresh);
 
 if (loaded.problem === "broken") {
   warn(
@@ -344,3 +507,28 @@ if (loaded.problem === "broken") {
   );
 }
 draw();
+createLamp(localStorageOrNull());
+
+// Di HP, mulai dari kolom yang berisi tugas paling mendesak.
+const [nearest] = openTasks(store.board)
+  .filter((task) => task.due)
+  .sort((a, b) => deadline(a) - deadline(b));
+const opening = nearest ? columnOf(store.board, nearest.id) : COLUMN_IDS[0];
+columns.showColumn(opening, "instant");
+
+deal(columns.all(), document.querySelector(".brand img")).then(async () => {
+  if (loaded.board || !hasSamples(store.board)) return;
+  // Kunjungan pertama: tunjukkan apa yang bisa dilakukan, bukan dijelaskan panjang.
+  if (isTouch && !isBusy()) {
+    const { arrive } = COLUMNS[COLUMN_IDS.indexOf(opening) + 1];
+    await peek(columns.lists[opening].firstElementChild, arrive);
+  }
+  stamper.hop();
+});
+
+// Kopinya bisa diseruput. Habis tiga teguk, lalu diisi lagi.
+let level = 1;
+$("kopi").addEventListener("click", (event) => {
+  level = level < 0.4 ? 1 : level - 0.3;
+  event.currentTarget.style.setProperty("--level", level);
+});

@@ -5,10 +5,10 @@ import { emptyBoard } from "./board.js";
 import { addDays, fromDay, toDay } from "./dates.js";
 
 const LABELS = [
-  ["jarkom", "Jaringan Komputer", "biru"],
-  ["basdat", "Basis Data", "kuning"],
-  ["pbo", "Pemrograman Berorientasi Objek", "merah"],
-  ["matdis", "Matematika Diskrit", "hijau"],
+  ["jarkom", "Jarkom", "biru"],
+  ["basdat", "Basdat", "kuning"],
+  ["pbo", "PBO", "merah"],
+  ["matdis", "Matdis", "hijau"],
 ];
 
 const TASKS = {

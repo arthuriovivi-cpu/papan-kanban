@@ -3,7 +3,7 @@
 
 import { addDays, clock, describeDue, toDay } from "../dates.js";
 import { $, autoGrow, el } from "../dom.js";
-import { parseTask } from "../parse.js";
+import { highlight, parseTask } from "../parse.js";
 import { NEW_LABEL, TYPED_LABEL, fillLabels } from "./select.js";
 
 const QUICK = [
@@ -17,6 +17,7 @@ export function createComposer({ getBoard, onSubmit, onNewLabel }) {
   const input = $("tulis-judul");
   const select = $("tulis-matkul");
   const days = $("tulis-hari");
+  const marks = $("tulis-tanda");
   const fresh = () => ({ label: undefined, due: undefined, skip: {} });
   // Pilihan yang diklik menang atas yang terbaca dari kalimat.
   let picked = fresh();
@@ -41,8 +42,25 @@ export function createComposer({ getBoard, onSubmit, onNewLabel }) {
     fillLabels(select, labels, task.label, task.newLabel);
     form.className = `composer folder ${label?.color ?? "abu"}`;
     form.classList.toggle("is-open", input.value !== "" || form.contains(document.activeElement));
+    // Contohnya cukup sampai ada yang berhasil dikenali.
+    $("tulis-bantuan").classList.toggle("is-learned", Boolean(label || task.newLabel || task.due));
+    drawMarks(task);
     drawDays(task);
     autoGrow(input);
+  }
+
+  /** Kata yang dikenali ditandai stabilo, di balik tulisannya. */
+  function drawMarks(task) {
+    const parts = highlight(input.value, task.title);
+    parts.forEach(([text, known], index) => {
+      const tag = known ? "MARK" : "SPAN";
+      const old = marks.children[index];
+      // Elemen yang sama dipertahankan, supaya goresannya tidak mengulang tiap ketikan.
+      if (old?.tagName === tag) old.textContent = text;
+      else if (old) old.replaceWith(el(tag, {}, text));
+      else marks.append(el(tag, {}, text));
+    });
+    while (marks.children.length > parts.length) marks.lastElementChild.remove();
   }
 
   let drawnDays = "";
@@ -156,6 +174,10 @@ export function createComposer({ getBoard, onSubmit, onNewLabel }) {
 
   return {
     draw,
-    focus: () => input.focus(),
+    focus() {
+      // Di HP kartunya tersembunyi sebelum dipakai, dan yang tersembunyi tidak bisa difokus.
+      form.classList.add("is-open");
+      input.focus();
+    },
   };
 }

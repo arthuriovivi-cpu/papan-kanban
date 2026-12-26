@@ -1,7 +1,25 @@
 // Semua gerakan lewat sini, supaya pengaturan "kurangi gerakan" cukup dicek di satu tempat.
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const SETTLE = "cubic-bezier(0.2, 0.9, 0.3, 1)";
+export const isCalm = () => calm.matches;
+export const smooth = () => (calm.matches ? "auto" : "smooth");
+
+export const SETTLE = "cubic-bezier(0.2, 0.9, 0.3, 1)";
+/** Pegas: sedikit kelewatan, lalu kembali. */
+export const SPRING = spring(0.6, 1.15);
+
+/** Browser lama tidak kenal linear(), jadi diganti kurva yang mirip. */
+function spring(damping, swings) {
+  if (!CSS.supports("animation-timing-function", "linear(0, 1)")) {
+    return "cubic-bezier(0.3, 1.4, 0.5, 1)";
+  }
+  const speed = swings * 2 * Math.PI;
+  const decay = (damping / Math.sqrt(1 - damping ** 2)) * speed;
+  const at = (t) =>
+    1 - Math.exp(-decay * t) * (Math.cos(speed * t) + (decay / speed) * Math.sin(speed * t));
+  const steps = Array.from({ length: 31 }, (_, i) => at(i / 30).toFixed(3));
+  return `linear(${steps.join(", ")}, 1)`;
+}
 
 const sliding = new WeakMap();
 
@@ -9,7 +27,7 @@ const sliding = new WeakMap();
  * Jalankan `mutate`, lalu geser tiap elemen dari tempat lamanya ke tempat baru.
  * Elemen yang masih bergerak dilanjutkan dari posisinya sekarang, tidak melompat.
  */
-export function slide(elements, mutate) {
+export function slide(elements, mutate, options) {
   if (calm.matches) {
     mutate();
     return;
@@ -17,27 +35,30 @@ export function slide(elements, mutate) {
   const before = new Map([...elements].map((node) => [node, node.getBoundingClientRect()]));
   mutate();
   for (const node of before.keys()) sliding.get(node)?.cancel();
-  for (const [node, from] of before) if (node.isConnected) slideFrom(node, from);
+  for (const [node, from] of before) if (node.isConnected) slideFrom(node, from, options);
 }
 
-function slideFrom(node, from) {
+function slideFrom(node, from, { duration = 240, easing = SETTLE, delay = 0 } = {}) {
   const to = node.getBoundingClientRect();
   const [x, y] = [from.left - to.left, from.top - to.top];
   if (from.width === 0 || (Math.abs(x) < 1 && Math.abs(y) < 1)) return;
   // `translate` terpisah dari `transform`, jadi kemiringan kartu di tumpukan tidak hilang.
   const move = node.animate([{ translate: `${x}px ${y}px` }, { translate: "0px 0px" }], {
-    duration: 220,
-    easing: SETTLE,
+    duration,
+    easing,
+    delay,
+    fill: "backwards",
   });
   sliding.set(node, move);
 }
 
 /**
  * Seperti `slide`, tapi untuk perubahan papan apa pun: kartu yang pindah kolom
- * diterbangkan, sisanya digeser. `skip` adalah kartu yang sudah diurus sendiri.
- * `fallback` memberi tujuan lain kalau kolomnya sedang tidak terlihat.
+ * diterbangkan, sisanya digeser. `skip` adalah kartu yang sudah diurus sendiri,
+ * `fallback` tujuan lain kalau kolomnya sedang tidak terlihat, dan `prepare`
+ * dijalankan pada tiruan kartunya sebelum terbang.
  */
-export function reflow(cards, mutate, { skip = null, fallback = () => null, onLand } = {}) {
+export function reflow(cards, mutate, { skip = null, fallback = () => null, prepare } = {}) {
   if (calm.matches) {
     mutate();
     return;
@@ -50,48 +71,53 @@ export function reflow(cards, mutate, { skip = null, fallback = () => null, onLa
   for (const { node, from, list } of before) {
     if (!node.isConnected) continue;
     if (node.parentElement === list) slideFrom(node, from);
-    else land(node, from, fallback(node)).then(() => onLand?.(node, list));
+    else land(node, from, { to: fallback(node), prepare: prepare?.(node, list) });
   }
 }
 
 const landings = new WeakMap();
 
 /** Sembunyikan kartu asli selama tiruannya terbang, lalu tampilkan lagi. */
-export async function land(node, from, fallback = null) {
+export async function land(node, from, { to = null, prepare } = {}) {
+  if (calm.matches) return;
   const token = {};
   landings.set(node, token);
   node.classList.add("is-landing");
-  await fly(node, {
-    from,
-    to: fallback ?? node.getBoundingClientRect(),
-    shrink: Boolean(fallback),
-  });
+  const float = floating(node, from);
+  await prepare?.(float);
+  await fly(node, { from: float, to: to ?? node.getBoundingClientRect(), shrink: Boolean(to) });
   // Kalau kartunya keburu dipindah lagi, biarkan penerbangan terakhir yang membukanya.
   if (landings.get(node) === token) node.classList.remove("is-landing");
 }
 
-/**
- * Terbangkan tiruan kartu ke tujuan, di atas segalanya supaya tidak terpotong
- * tepi kolom. `from` boleh berupa kotak ukuran, atau tiruan yang sudah melayang.
- */
-export async function fly(card, { from, to = card.getBoundingClientRect(), shrink = false }) {
+/** Terbangkan tiruan kartu ke tujuannya, di atas segalanya supaya tidak terpotong tepi kolom. */
+export async function fly(card, { from: float, to = card.getBoundingClientRect(), shrink }) {
   if (calm.matches) {
-    if (from instanceof Element) from.remove();
+    float.remove();
     return;
   }
-  const float = from instanceof Element ? from : floating(card, from);
-  const start = getComputedStyle(float);
-  const end = shrink
+  const { transform, width, height } = getComputedStyle(float);
+  const { left, top } = float.getBoundingClientRect();
+  const far = Math.hypot(to.left - left, to.top - top);
+  const goal = shrink
     ? {
-        transform: `translate(${to.left}px, ${to.top}px) scale(0.2)`,
-        width: start.width,
-        opacity: 0,
+        transform: `translate(${to.left + to.width / 2 - parseFloat(width) / 2}px, ${to.top}px) scale(0.12)`,
+        width,
+        height,
+        opacity: 0.2,
       }
-    : { transform: `translate(${to.left}px, ${to.top}px)`, width: `${to.width}px`, opacity: 1 };
-  const flight = float.animate(
-    [{ transform: start.transform, width: start.width, opacity: 1 }, end],
-    { duration: from instanceof Element ? 200 : 320, easing: SETTLE, fill: "forwards" },
-  );
+    : {
+        transform: `translate(${to.left}px, ${to.top}px)`,
+        width: `${to.width}px`,
+        height: `${to.height}px`,
+        opacity: 1,
+      };
+  float.style.transformOrigin = shrink ? "50% 0" : "";
+  const flight = float.animate([{ transform, width, height, opacity: 1 }, goal], {
+    duration: Math.min(560, 260 + far * 0.35),
+    easing: shrink ? "cubic-bezier(0.5, 0, 0.6, 1)" : SPRING,
+    fill: "forwards",
+  });
   await flight.finished.catch(() => {});
   float.remove();
 }
@@ -100,27 +126,76 @@ export async function fly(card, { from, to = card.getBoundingClientRect(), shrin
 export function floating(card, rect = card.getBoundingClientRect()) {
   const float = card.cloneNode(true);
   float.removeAttribute("data-id");
-  float.classList.remove("is-source", "is-lifted", "is-landing");
+  float.classList.remove("is-source", "is-lifted", "is-landing", "is-aimed");
   float.classList.add("is-floating");
   float.inert = true;
   float.style.width = `${rect.width}px`;
+  float.style.height = `${rect.height}px`;
   float.style.transform = `translate(${rect.left}px, ${rect.top}px)`;
   document.body.append(float);
   return float;
 }
 
-/** Cap jatuh ke atas map, lalu mapnya sedikit tertekan. */
-export function pressStamp(card) {
+/** Bagikan kartu dari satu titik ke tempatnya masing-masing, seperti awal permainan. */
+export async function deal(cards, origin) {
   if (calm.matches) return;
-  card.querySelector(".stamp").animate(
-    [
-      { scale: 2.1, opacity: 0, easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" },
-      { scale: 0.94, opacity: 1, offset: 0.55 },
-      { scale: 1, opacity: 1 },
-    ],
-    { duration: 300 },
+  // Disembunyikan dulu sambil menunggu hurufnya, karena ukuran kartu bergantung padanya.
+  for (const card of cards) card.classList.add("is-landing");
+  await Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 400))]);
+  const start = origin.getBoundingClientRect();
+  const seen = cards
+    .map((card) => ({ card, to: card.getBoundingClientRect() }))
+    .filter(({ card, to }) => {
+      const covered = card.matches(".pile:not(.is-fanned) > :nth-child(n + 7)");
+      return !covered && to.left < innerWidth && to.top < innerHeight && to.height > 0;
+    });
+  for (const card of cards) {
+    if (!seen.some((entry) => entry.card === card)) card.classList.remove("is-landing");
+  }
+  const every = Math.min(40, 600 / seen.length);
+  await Promise.all(
+    seen.map(async ({ card, to }, index) => {
+      const float = floating(card, to);
+      const x = start.left + start.width / 2 - to.left - to.width / 2;
+      const y = start.top - to.top;
+      await float
+        .animate(
+          [
+            { translate: `${x}px ${y}px`, rotate: "-24deg", scale: 0.1 },
+            { translate: "0px 0px", rotate: "0deg", scale: 1 },
+          ],
+          { duration: 540, delay: index * every, easing: SPRING, fill: "both" },
+        )
+        .finished.catch(() => {});
+      float.remove();
+      card.classList.remove("is-landing");
+    }),
   );
-  card.animate([{ scale: 1 }, { scale: 0.985, offset: 0.55 }, { scale: 1 }], { duration: 340 });
+}
+
+/** Kartu mengintip ke samping lalu kembali, untuk memberi tahu bahwa ia bisa digeser. */
+export async function peek(card, note) {
+  if (calm.matches || !card) return;
+  const float = floating(card);
+  card.classList.add("is-source");
+  card.dataset.move = note;
+  const show = float.animate(
+    [
+      { translate: "0px 0px", rotate: "0deg" },
+      { translate: "124px 0px", rotate: "2.5deg", offset: 0.35, easing: "ease-in-out" },
+      { translate: "124px 0px", rotate: "2.5deg", offset: 0.62, easing: SETTLE },
+      { translate: "0px 0px", rotate: "0deg" },
+    ],
+    { duration: 1500, easing: SETTLE },
+  );
+  // Begitu layar disentuh, contohnya berhenti.
+  const stop = () => show.cancel();
+  addEventListener("pointerdown", stop, true);
+  await show.finished.catch(() => {});
+  removeEventListener("pointerdown", stop, true);
+  float.remove();
+  card.classList.remove("is-source");
+  delete card.dataset.move;
 }
 
 /** Tunjukkan kartu yang dimaksud tanpa menggeser apa pun. */
@@ -131,5 +206,3 @@ export function nudge(card) {
     { duration: 320, iterations: 2 },
   );
 }
-
-export const smooth = () => (calm.matches ? "auto" : "smooth");

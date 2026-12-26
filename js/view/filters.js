@@ -55,16 +55,11 @@ export function createFilters({ onToggleLabel, onToggleSoon, onManage }) {
   };
 }
 
-/** Satu-dua kalimat di atas papan: berapa yang tersisa dan mana yang paling mendesak. */
-export function summarize(board, urgent) {
+/** Kalimat di atas papan kalau tidak ada deadline yang bisa disebut. */
+export function summarize(board) {
   const open = openTasks(board).length;
-  const done = board.columns[DONE].length;
-  if (open === 0) {
-    return done === 0
-      ? "Belum ada tugas. Tulis yang pertama di bawah."
-      : "Semua tugas sudah ditumpuk.";
-  }
-  const late = urgent.filter(({ said }) => said.state === "late").length;
-  const total = `${open} tugas belum ditumpuk`;
-  return late > 0 ? `${total}, ${late} lewat deadline.` : `${total}.`;
+  if (open > 0) return `${open} tugas belum ditumpuk.`;
+  return board.columns[DONE].length === 0
+    ? "Belum ada tugas. Tulis yang pertama di bawah."
+    : "Semua tugas sudah ditumpuk.";
 }

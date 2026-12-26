@@ -30,3 +30,22 @@ export function autoGrow(textarea) {
   textarea.style.height = "auto";
   textarea.style.height = `${textarea.scrollHeight}px`;
 }
+
+/** Klik di luar isi dialog menutupnya, asal tekanannya juga dimulai di luar. */
+export function closeFromOutside(dialog, close = () => dialog.close()) {
+  const isOutside = ({ target, clientX: x, clientY: y }) => {
+    const { left, right, top, bottom } = dialog.firstElementChild.getBoundingClientRect();
+    return target === dialog && (x < left || x > right || y < top || y > bottom);
+  };
+  let began = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    began = isOutside(event);
+  });
+  dialog.addEventListener("click", (event) => {
+    if (began && isOutside(event)) close();
+  });
+}
+
+/** Judul panjang cukup disebut awalnya. */
+export const shorten = (text, most) =>
+  text.length <= most ? text : `${text.slice(0, most - 1).trimEnd()}…`;

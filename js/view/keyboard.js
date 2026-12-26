@@ -71,7 +71,8 @@ export function enableKeyboard({ page, columns, store, isVisible, say, onDrop, p
       const at = target === "tumpuk" ? 0 : Math.min(index, there.length);
       place = { before: there[at] ?? null, after: there[at - 1] ?? null };
     } else {
-      if (!ids[index + down]) return;
+      // Di tumpukan yang tertutup hanya map teratas yang bisa dipegang.
+      if (!ids[index + down] || cardNode(id).closest(".pile:not(.is-fanned)")) return;
       place = down > 0 ? { after: ids[index + 1] } : { before: ids[index - 1] };
     }
 

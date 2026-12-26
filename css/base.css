@@ -1,0 +1,955 @@
+@font-face {
+  font-family: Archivo;
+  src: url("../fonts/archivo-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+/* Meja mahasiswa berlapis kain hijau, meja dosen dari kayu.
+   Tema terang berarti siang, tema gelap berarti malam dengan lampu menyala. */
+:root {
+  color-scheme: light dark;
+  --felt: light-dark(#1c6a4e, #15493a);
+  --wood: light-dark(#7d4e31, #5a3823);
+  --chalk: #f8f5ec;
+  --chalk-soft: #e0eee7;
+  --print: rgb(255 255 255 / 0.24);
+  --hollow: rgb(0 0 0 / 0.17);
+  --brass: #efc56b;
+
+  /* Kertas dan stopmap selalu terang, jadi tulisannya selalu gelap. */
+  --paper: color-mix(in srgb, #fffefa, #ebe3d1 calc(var(--night, 0) * 70%));
+  --label: color-mix(in srgb, #fff, #f6ecd6 calc(var(--night, 0) * 100%));
+  --ink: #1c1c20;
+  --ink-soft: #56565e;
+  --rule: #b7cee4;
+  --red: #c9372a;
+  --stamp: #27309c;
+
+  --edge: 1.75rem;
+  --desk-w: clamp(18.5rem, 25vw, 26rem);
+  --settle: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* Sebelum lamp.js jalan, ikut tema perangkat supaya cahayanya tidak berkedip. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --day: 0;
+    --night: 1;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--felt);
+  color: var(--chalk);
+  font:
+    400 1rem/1.45 Archivo,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+kbd {
+  padding: 0 0.4rem;
+  border: 1.5px solid var(--print);
+  border-radius: 0.3rem;
+  color: var(--chalk-soft);
+  font:
+    500 0.8125rem/1.35rem Archivo,
+    sans-serif;
+}
+
+.link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+.solid {
+  height: 2.75rem;
+  padding: 0 1.15rem;
+  border-radius: 0.6rem;
+  background: var(--chalk);
+  color: var(--ink);
+  font-weight: 700;
+  transition: scale 120ms;
+}
+
+.solid:hover {
+  background: #fff;
+}
+
+.solid:active,
+.next:active {
+  scale: 0.95;
+}
+
+.hidden-text {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Susunan halaman ---------- */
+
+.page {
+  display: grid;
+  position: relative;
+  grid-template: auto minmax(0, 1fr) / repeat(3, minmax(0, 1fr)) var(--desk-w);
+  gap: 0 0.75rem;
+  isolation: isolate;
+  height: 100dvh;
+  padding-left: var(--edge);
+  background: url("../img/kain.webp") 0 0 / 7rem var(--felt);
+  background-blend-mode: soft-light;
+  transition: background-color 500ms;
+}
+
+/* Malam: tepi meja yang jauh dari lampu menggelap. Di bawah semua kartu. */
+.page::after,
+.light,
+.light::before,
+.light::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 600ms;
+}
+
+.page::after {
+  z-index: -1;
+  background: radial-gradient(
+    120vmax 95vmax at calc(100% - var(--desk-w) * 0.5) 0,
+    transparent 30%,
+    rgb(2 14 12 / 0.6)
+  );
+  opacity: var(--night, 0);
+}
+
+/* Cahaya yang jatuh ke semuanya, kain, map, dan kayu. Tipis, supaya tulisannya tetap terbaca. */
+.light {
+  z-index: 3;
+}
+
+/* Siang: sinar jendela dari kiri atas, searah dengan bayangan benda di meja. */
+.light::before {
+  --beam: rgb(255 246 218 / 0.09);
+  background: linear-gradient(
+    66deg,
+    transparent 22%,
+    var(--beam) 23% 35%,
+    transparent 36% 38.5%,
+    var(--beam) 39.5% 51%,
+    transparent 52% 66%,
+    rgb(255 246 218 / 0.06) 67.5% 78%,
+    transparent 79.5%
+  );
+  opacity: var(--day, 1);
+}
+
+/* Malam: lampu meja. */
+.light::after {
+  background:
+    radial-gradient(
+      75vmax 62vmax at calc(100% - var(--desk-w) * 0.5) 0,
+      rgb(255 205 110 / 0.2),
+      rgb(255 205 110 / 0.07) 45%,
+      transparent 72%
+    ),
+    radial-gradient(
+      130vmax 105vmax at calc(100% - var(--desk-w) * 0.5) 0,
+      transparent 45%,
+      rgb(2 14 12 / 0.22)
+    );
+  opacity: var(--night, 0);
+}
+
+.top {
+  display: grid;
+  position: relative;
+  z-index: 4;
+  grid-column: 1 / 4;
+  grid-template:
+    "brand search" auto
+    "summary summary" auto
+    "warning warning" auto
+    "filters filters" auto / minmax(0, 1fr) auto;
+  gap: 0 1.5rem;
+  align-items: center;
+  padding: 1.5rem 0.5rem 1.25rem 0;
+}
+
+/* Di layar lebar tiap kolom ikut kisi halaman, jadi meja dosen bisa setinggi layar. */
+.board,
+.dock {
+  display: contents;
+}
+
+.column {
+  display: flex;
+  grid-row: 2;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Tiap kolom adalah cekungan di meja, seperti baki kartu. */
+.column:not(.lecturer) {
+  margin-bottom: 1.25rem;
+  border-radius: 1.1rem;
+  background: var(--hollow);
+  box-shadow:
+    inset 0 2px 7px rgb(0 0 0 / 0.28),
+    0 1px 0 rgb(255 255 255 / 0.12);
+  transition: background-color 160ms;
+}
+
+.column.is-target:not(.lecturer) {
+  background: rgb(0 0 0 / 0.3);
+}
+
+/* ---------- Kepala halaman ---------- */
+
+.brand {
+  display: flex;
+  grid-area: brand;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.brand img {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.search {
+  display: flex;
+  grid-area: search;
+  gap: 0.5rem;
+  align-items: center;
+  justify-self: end;
+  width: 17rem;
+  height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 0.6rem;
+  background: var(--hollow);
+  color: var(--chalk-soft);
+}
+
+.search:focus-within {
+  outline: 3px solid var(--brass);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--chalk);
+}
+
+::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+.search ::placeholder {
+  color: var(--chalk-soft);
+}
+
+.search input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.search:focus-within kbd,
+.new {
+  display: none;
+}
+
+.summary {
+  grid-area: summary;
+  margin-top: 1.25rem;
+  font-size: clamp(1.375rem, 0.8rem + 1.5vw, 2.125rem);
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.summary :is(a, button) {
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--brass);
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.16em;
+}
+
+.summary :is(a, button):hover {
+  text-decoration-thickness: 0.18em;
+}
+
+/* Di layar lebar satu kalimat biasa. Di HP waktunya menjadi penanda seperti di mapnya. */
+@media (max-width: 42rem) {
+  .summary:has(.lead) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.2rem 0.6rem;
+    align-items: center;
+  }
+
+  .summary .lead {
+    font-size: 0.9375rem;
+    font-stretch: 100%;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .summary .when {
+    display: block;
+    justify-self: start;
+    padding: 0.05rem 0.55rem;
+    border-radius: 0.2rem;
+    background: var(--label);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-stretch: 100%;
+    letter-spacing: 0;
+    line-height: 1.4rem;
+    rotate: -1deg;
+  }
+
+  .summary .when::first-letter {
+    text-transform: uppercase;
+  }
+
+  .summary .when.is-late {
+    background: var(--red);
+    color: #fff;
+  }
+
+  .summary .lead ~ a {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .summary .dot {
+    display: none;
+  }
+}
+
+.warning {
+  grid-area: warning;
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.filters {
+  display: flex;
+  grid-area: filters;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1.1rem;
+}
+
+.filters .link {
+  margin-left: 0.4rem;
+  color: var(--chalk-soft);
+  font-size: 0.9375rem;
+}
+
+.chip {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  height: 2.25rem;
+  padding: 0 0.85rem 0 0.7rem;
+  border-radius: 0.5rem;
+  background: var(--hollow);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    scale 120ms;
+}
+
+.chip:hover {
+  background: rgb(0 0 0 / 0.3);
+}
+
+.chip:active {
+  scale: 0.95;
+}
+
+.chip span:not([class]) {
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--front, var(--chalk));
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.chip .count {
+  color: var(--chalk-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[aria-pressed="true"] .count {
+  color: inherit;
+}
+
+/* ---------- Kolom ---------- */
+
+.column-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: baseline;
+  min-height: 2.9rem;
+  padding: 0.75rem 1rem 0.25rem;
+  white-space: nowrap;
+}
+
+.column-head h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.column-head .count {
+  color: var(--chalk-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.column-head .count.is-over {
+  padding: 0 0.45rem;
+  border-radius: 0.3rem;
+  background: var(--chalk);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.column-head .tool {
+  margin-left: auto;
+  color: var(--chalk-soft);
+  font-size: 0.9375rem;
+}
+
+.column-head .tool:hover {
+  color: var(--chalk);
+}
+
+.list {
+  display: flex;
+  position: relative;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  /* Batang gulir (--bar) menempati tepi baki, jadi lebar kartunya selalu sama. */
+  padding: 0.4rem calc(0.65rem - var(--bar, 0px)) 1.25rem 0.65rem;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--print) transparent;
+  mask: linear-gradient(#000 calc(100% - 1.25rem), transparent);
+}
+
+/* Garis yang tercetak di kain: tempat kartu berikutnya. */
+.slot,
+.column:not(.lecturer) .list:empty::after {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 6.5rem;
+  border: 2px dashed var(--print);
+  border-radius: 0.7rem;
+  color: var(--chalk-soft);
+  font-size: 0.9375rem;
+}
+
+.folder + .slot {
+  margin-top: 0.75rem;
+}
+
+[data-column="cek"] .list:empty::after {
+  content: "Tugas yang tinggal diperiksa";
+}
+
+[data-column="belum"] .list:empty::after {
+  display: none;
+}
+
+.sample {
+  padding: 0.25rem 1rem 0.9rem;
+  color: var(--chalk-soft);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+.for-touch,
+.for-mouse {
+  display: none;
+}
+
+@media (hover: none) {
+  .for-touch {
+    display: inline;
+  }
+}
+
+@media (hover: hover) and (min-height: 47rem) {
+  .for-mouse {
+    display: inline;
+  }
+}
+
+.tabs {
+  display: none;
+}
+
+/* ---------- Kabar dan petunjuk ---------- */
+
+.toast {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 110;
+  display: flex;
+  gap: 1.1rem;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.8rem 1.1rem;
+  border-radius: 0.6rem;
+  background: var(--ink);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  color: #fff;
+  opacity: 0;
+  translate: -50% 1rem;
+  transition:
+    opacity 160ms,
+    translate 260ms var(--settle);
+  pointer-events: none;
+}
+
+.toast.is-shown {
+  opacity: 1;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+
+.toast span {
+  overflow-wrap: anywhere;
+}
+
+.toast button {
+  flex: none;
+  color: #ffd23f;
+  font-weight: 700;
+}
+
+/* Hanya muncul saat kartu dipilih dengan keyboard. */
+.keys {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  z-index: 5;
+  display: none;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.6rem;
+  background: var(--ink);
+  translate: -50%;
+}
+
+.page:has(li .open:focus-visible) .keys {
+  display: block;
+}
+
+.blank {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: var(--felt);
+  font-size: 1.125rem;
+}
+
+.blank span {
+  max-width: 28rem;
+}
+
+/* ---------- Layar yang tidak muat empat kolom ---------- */
+
+@media (max-width: 68rem) {
+  :root {
+    --edge: 1.25rem;
+    --desk-w: 12rem;
+  }
+
+  .page {
+    display: flex;
+    flex-direction: column;
+    padding-left: 0;
+  }
+
+  .top {
+    padding: 1.1rem 5rem 1rem var(--edge);
+  }
+
+  .board {
+    display: grid;
+    flex: 1;
+    grid-auto-columns: 20rem;
+    grid-auto-flow: column;
+    gap: 0.75rem;
+    min-height: 0;
+    padding-inline: var(--edge);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--edge);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .column {
+    grid-row: 1;
+    scroll-snap-align: start;
+  }
+
+  .dock {
+    display: block;
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1rem;
+    z-index: 5;
+  }
+}
+
+/* ---------- HP: satu kolom sekali lihat, halamannya bergulir biasa ---------- */
+
+@media (max-width: 42rem) {
+  :root {
+    --edge: 1rem;
+    --bar-h: 5.25rem;
+  }
+
+  html,
+  body {
+    height: auto;
+  }
+
+  body {
+    overflow: visible;
+  }
+
+  .page {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .top {
+    grid-template:
+      "brand brand new" auto
+      "summary summary summary" auto
+      "warning warning warning" auto
+      "search filters filters" auto / auto minmax(0, 1fr) auto;
+    gap: 0 0.5rem;
+    padding: 0.9rem var(--edge) 0.5rem;
+  }
+
+  .new {
+    display: block;
+    grid-area: new;
+    height: 2.5rem;
+    margin-right: 2.9rem;
+    padding: 0 0.95rem;
+  }
+
+  .summary {
+    margin-top: 0.9rem;
+    font-size: clamp(1.25rem, 6.4vw, 1.5625rem);
+  }
+
+  .filters {
+    flex-wrap: nowrap;
+    margin: 1rem calc(var(--edge) * -1) 0 0;
+    padding: 0.2rem var(--edge) 0.2rem 0.2rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filters .link {
+    flex: none;
+    height: 2.25rem;
+  }
+
+  /* Pencarian cukup ikon, melebar saat dipakai. */
+  .search {
+    width: 2.4rem;
+    height: 2.25rem;
+    margin-top: 1rem;
+    padding: 0 0 0 0.57rem;
+    border-radius: 0.5rem;
+    color: var(--chalk);
+  }
+
+  .search input {
+    opacity: 0;
+  }
+
+  .search:focus-within,
+  .search:has(input:not(:placeholder-shown)) {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: auto;
+    height: 2.75rem;
+    padding-right: 0.5rem;
+  }
+
+  .search:focus-within input,
+  .search input:not(:placeholder-shown) {
+    opacity: 1;
+  }
+
+  .top:has(.search input:focus, .search input:not(:placeholder-shown)) .filters {
+    grid-row: 5;
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+    margin-left: -0.2rem;
+  }
+
+  .search kbd,
+  .composer kbd {
+    display: none;
+  }
+
+  .board {
+    grid-auto-columns: 100%;
+    gap: 0;
+    padding: 0;
+    scroll-padding: 0;
+  }
+
+  .column:not(.lecturer),
+  .column.is-target:not(.lecturer) {
+    margin: 0;
+    padding: 0 calc(var(--edge) - 0.65rem) 1.5rem;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .list {
+    overflow: visible;
+    mask: none;
+  }
+
+  .column-head {
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.65rem 0.2rem;
+  }
+
+  .column-head .tool {
+    height: 2rem;
+  }
+
+  .sample {
+    padding-inline: 0.65rem;
+  }
+
+  /* Bilah bawah: gambar kecil isi meja. Bisa ditekan untuk pindah kolom,
+     dan bisa jadi tempat menaruh map yang sedang diseret. */
+  .dock {
+    position: sticky;
+    inset: auto 0 0;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr 2.1fr;
+    height: var(--bar-h);
+    background: light-dark(#0f4733, #0b2c22);
+    box-shadow: 0 -6px 18px rgb(0 0 0 / 0.28);
+  }
+
+  .tabs button {
+    display: grid;
+    grid-template: 1fr auto / 1fr;
+    justify-items: center;
+    min-width: 0;
+    padding: 0.55rem 0.2rem 0.6rem;
+    color: var(--chalk-soft);
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .tabs [aria-current] {
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: inset 0 3px 0 var(--brass);
+    color: var(--chalk);
+    font-weight: 700;
+  }
+
+  .tabs [data-tab="tumpuk"] {
+    justify-content: start;
+    padding-right: 4.2rem;
+    padding-left: 0.6rem;
+    background: url("../img/kayu.webp") 0 0 / 20rem var(--wood);
+    background-blend-mode: soft-light;
+    color: var(--chalk);
+  }
+
+  .tabs .is-target {
+    background-color: rgb(255 255 255 / 0.28);
+  }
+
+  .tabs [data-tab="tumpuk"].is-target {
+    background-color: #a8693f;
+  }
+
+  .toast {
+    bottom: calc(var(--bar-h) + 0.75rem);
+  }
+
+  .keys {
+    display: none !important;
+  }
+}
+
+@media (max-width: 23rem) {
+  .brand {
+    gap: 0.45rem;
+    font-size: 1.125rem;
+  }
+
+  .brand img {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  .new {
+    margin-right: 2.4rem;
+    padding: 0 0.7rem;
+    font-size: 0.9375rem;
+  }
+
+  .tabs {
+    grid-template-columns: 0.95fr 1.32fr 0.95fr 2.05fr;
+  }
+
+  .tabs button {
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

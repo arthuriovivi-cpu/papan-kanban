@@ -163,3 +163,35 @@ function calendar(today, date, month, year) {
 const format = (year, month, date) =>
   `${year}-${String(month).padStart(2, "0")}-${String(date).padStart(2, "0")}`;
 const valid = (day) => (isDay(day) ? day : null);
+
+/**
+ * Potong kalimatnya menjadi bagian yang dikenali dan yang tetap jadi judul, supaya
+ * yang dikenali bisa ditandai: [["Laporan ", false], ["#jarkom besok", true]].
+ * Judul selalu berisi kata-kata aslinya dengan urutan yang sama.
+ */
+export function highlight(text, title) {
+  const words = title === "" ? [] : title.split(" ");
+  const parts = [];
+  const add = (piece, known) => {
+    const last = parts.at(-1);
+    if (last?.[1] === known) last[0] += piece;
+    else if (piece !== "") parts.push([piece, known]);
+  };
+
+  let gap = "";
+  for (const [piece] of text.matchAll(/\S+|\s+/g)) {
+    if (/^\s/.test(piece)) {
+      gap = piece;
+      continue;
+    }
+    // Tanda baca setelah kata terakhir judul ikut dibuang, tapi "Slide," tetap milik judul.
+    const known = words.length === 0 || !piece.startsWith(words[0]);
+    if (!known) words.shift();
+    // Spasi hanya ditandai kalau kedua sisinya dikenali.
+    add(gap, known && (parts.at(-1)?.[1] ?? false));
+    add(piece, known);
+    gap = "";
+  }
+  add(gap, false);
+  return parts;
+}

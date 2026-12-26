@@ -5,10 +5,16 @@ import { deadline } from "./dates.js";
 import { COLORS, nextColor } from "./labels.js";
 
 export const COLUMNS = [
-  { id: "belum", name: "Belum mulai", short: "Belum", next: "Mulai" },
-  { id: "jalan", name: "Dikerjakan", short: "Dikerjakan", next: "Cek" },
-  { id: "cek", name: "Tinggal dicek", short: "Dicek", next: "Tumpuk" },
-  { id: "tumpuk", name: "Meja dosen", short: "Ditumpuk", next: null },
+  { id: "belum", name: "Belum mulai", short: "Belum", next: "Mulai", arrive: null },
+  {
+    id: "jalan",
+    name: "Dikerjakan",
+    short: "Dikerjakan",
+    next: "Siap dicek",
+    arrive: "Mulai dikerjakan",
+  },
+  { id: "cek", name: "Tinggal dicek", short: "Dicek", next: "Tumpuk", arrive: "Siap dicek" },
+  { id: "tumpuk", name: "Meja dosen", short: "Ditumpuk", next: null, arrive: "Cap, lalu tumpuk" },
 ];
 export const DONE = "tumpuk";
 export const COLUMN_IDS = COLUMNS.map((column) => column.id);

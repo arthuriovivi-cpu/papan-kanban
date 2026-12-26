@@ -1,10 +1,14 @@
-// Menggambar papan: empat kolom, jumlahnya, dan tumpukan di meja dosen.
+// Menggambar papan: empat kolom, jumlahnya, tumpukan di meja dosen, dan
+// gambar kecil semua kolom di bilah bawah HP.
 
 import { COLUMNS, COLUMN_IDS, DONE, LIMITS, labelOf } from "../board.js";
+import { describeDue } from "../dates.js";
 import { $, arrange, el, setText } from "../dom.js";
 import { isFiltering, matches } from "../filter.js";
 import { createCard } from "./card.js";
 import { slide, smooth } from "./motion.js";
+
+const MINI = 5; // map yang digambar di bilah bawah untuk tiap kolom
 
 export function createColumns() {
   const lists = Object.fromEntries(COLUMN_IDS.map((id) => [id, $(`daftar-${id}`)]));
@@ -15,10 +19,16 @@ export function createColumns() {
 
   const tabs = Object.fromEntries(
     COLUMNS.map(({ id, short }) => {
+      const mini = el("span", { class: "mini", "aria-hidden": "true" });
       const count = el("span", { class: "count" });
-      const tab = el("button", { type: "button", "data-tab": id }, `${short} `, count);
+      const tab = el(
+        "button",
+        { type: "button", "data-tab": id },
+        mini,
+        el("span", {}, `${short} `, count),
+      );
       tab.addEventListener("click", () => openTab(id));
-      return [id, { tab, count }];
+      return [id, { tab, mini, count }];
     }),
   );
   $("tab").append(...COLUMN_IDS.map((id) => tabs[id].tab));
@@ -33,7 +43,6 @@ export function createColumns() {
   const bar = lists.belum.offsetWidth - lists.belum.clientWidth;
   document.documentElement.style.setProperty("--bar", `${bar}px`);
 
-  let drawn = null;
   let fanned = false;
 
   $("buka-tumpukan").addEventListener("click", () => {
@@ -44,9 +53,7 @@ export function createColumns() {
     if (!fanned) pile.scrollTop = 0;
   });
 
-  function draw(state) {
-    drawn = state;
-    const { board, filter, now } = state;
+  function draw({ board, filter, now }) {
     const focused = document.activeElement;
 
     const visible = Object.fromEntries(
@@ -65,12 +72,14 @@ export function createColumns() {
         if (!cards.has(id)) cards.set(id, createCard(id));
         const card = cards.get(id);
         const task = board.tasks[id];
-        card.update({ task, label: labelOf(board, task), column, now });
+        const label = labelOf(board, task);
+        card.update({ task, label, shelf: board.labels.indexOf(label), column, now });
         return card.node;
       });
       if (column === "jalan") nodes.push(...freeSlot(board, filter));
       arrange(lists[column], nodes);
       drawCount(column, visible[column].length, board);
+      drawMini(column, visible[column], board, now);
     }
     drawPile();
 
@@ -98,12 +107,22 @@ export function createColumns() {
     }
   }
 
+  function drawMini(column, ids, board, now) {
+    const looks = ids.slice(0, MINI).map((id) => {
+      const task = board.tasks[id];
+      const late = column !== DONE && describeDue(task, now)?.state === "late";
+      return `${labelOf(board, task)?.color ?? "abu"}${late ? " is-late" : ""}`;
+    });
+    const { mini } = tabs[column];
+    if (mini.dataset.look === looks.join()) return;
+    mini.dataset.look = looks.join();
+    mini.replaceChildren(...looks.map((look) => el("i", { class: look })));
+  }
+
   function freeSlot(board, filter) {
     const free = board.limit - board.columns.jalan.length;
     if (free <= 0 || isFiltering(filter)) return [];
-    const text =
-      board.columns.jalan.length === 0 ? `Muat ${free} tugas` : `Muat ${free} tugas lagi`;
-    setText(slot, text);
+    setText(slot, `Sisa ${free} tempat`);
     return [slot];
   }
 
@@ -119,7 +138,7 @@ export function createColumns() {
     const button = $("buka-tumpukan");
     button.hidden = nodes.length < 2;
     button.setAttribute("aria-expanded", String(fanned));
-    setText(button, fanned ? "Tumpuk lagi" : `Lihat semua ${nodes.length}`);
+    setText(button, fanned ? "Rapikan" : `Lihat semua ${nodes.length}`);
   }
 
   /** Geser kartu yang sedang diseret ke tempat calon barunya. */
@@ -133,15 +152,15 @@ export function createColumns() {
     });
   }
 
-  function showColumn(column) {
+  function showColumn(column, behavior = smooth()) {
     const section = lists[column].closest(".column");
-    scroller.scrollTo({ left: section.offsetLeft - scroller.offsetLeft, behavior: smooth() });
+    scroller.scrollTo({ left: section.offsetLeft - scroller.offsetLeft, behavior });
   }
 
   /** Di HP semua kolom berbagi satu gulungan, jadi kolom yang baru dibuka mulai dari atasnya. */
   function openTab(column) {
-    const above = scroller.getBoundingClientRect().top - $("tab").getBoundingClientRect().bottom;
-    if (above < 0) scrollBy({ top: above, behavior: "instant" });
+    const { top } = scroller.getBoundingClientRect();
+    if (top < 0) scrollBy({ top, behavior: "instant" });
     showColumn(column);
   }
 
@@ -162,14 +181,13 @@ export function createColumns() {
     draw,
     place,
     showColumn,
-    redraw: () => drawn && draw(drawn),
     card: (id) => cards.get(id),
     tab: (column) => tabs[column].tab,
     all: () => [...cards.values()].map((card) => card.node).filter((node) => node.isConnected),
-    tabsBottom: () => $("tab").getBoundingClientRect().bottom,
-    /** Di HP hanya satu kolom yang terlihat. */
+    /** Batas bawah papan yang terlihat: tepi bilah bawah di HP, tepi layar di tempat lain. */
+    bottom: () => $("tab").getBoundingClientRect().top || innerHeight,
+    /** Hanya sebagian kolom yang muat di layar. */
     isPaged: () => scroller.scrollWidth > scroller.clientWidth + 8,
-    scroller,
   };
 }
 

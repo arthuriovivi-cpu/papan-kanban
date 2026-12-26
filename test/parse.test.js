@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseTask } from "../js/parse.js";
+import { highlight, parseTask } from "../js/parse.js";
 
 const now = new Date(2026, 11, 26, 18, 45); // Sabtu 26 Desember 2026, 18.45
 const labels = [
@@ -105,4 +105,25 @@ test("yang bukan deadline dibiarkan di judul", () => {
 test("bagian yang dibatalkan kembali menjadi judul biasa", () => {
   assert.equal(parse("Resume film Lusa", { due: true }).title, "Resume film Lusa");
   assert.equal(parse("Resume #jarkom besok", { label: true }).title, "Resume #jarkom");
+});
+
+test("yang dikenali bisa ditandai di kalimat aslinya", () => {
+  const parts = (text) => highlight(text, parse(text).title);
+  assert.deepEqual(parts("Laporan modul 5 #jarkom besok 23.59"), [
+    ["Laporan modul 5 ", false],
+    ["#jarkom besok 23.59", true],
+  ]);
+  assert.deepEqual(parts("Kuis #basdat bab 3 lusa "), [
+    ["Kuis ", false],
+    ["#basdat", true],
+    [" bab 3 ", false],
+    ["lusa", true],
+    [" ", false],
+  ]);
+  assert.deepEqual(parts("Slide, deadline Senin"), [
+    ["Slide, ", false],
+    ["deadline Senin", true],
+  ]);
+  assert.deepEqual(parts("Resume film"), [["Resume film", false]]);
+  assert.deepEqual(parts(""), []);
 });

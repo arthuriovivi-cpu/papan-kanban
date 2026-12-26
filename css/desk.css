@@ -1,0 +1,442 @@
+/* ---------- Meja dosen ---------- */
+
+.lecturer {
+  position: relative;
+  grid-column: 4;
+  grid-row: 1 / 3;
+  isolation: isolate;
+  padding: 0 1.1rem 1.1rem;
+  background: url("../img/kayu.webp") 0 0 / 32rem var(--wood);
+  background-blend-mode: soft-light;
+  box-shadow:
+    inset 3px 0 0 rgb(255 255 255 / 0.14),
+    -10px 0 24px rgb(0 0 0 / 0.38);
+  transition: background-color 500ms;
+
+  --chalk-soft: #f0ddcc;
+}
+
+.banker {
+  flex: none;
+  width: 17rem;
+  height: 4.46rem;
+  margin: 0 auto;
+  /* Bayangannya hilang saat lampunya menyala. */
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / calc(var(--day, 1) * 0.4)));
+}
+
+/* Cahaya lampu yang jatuh ke kayu di bawahnya */
+.lecturer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(
+    13rem 22rem at 50% 4rem,
+    rgb(255 214 128 / 0.5),
+    rgb(255 196 100 / 0.2) 55%,
+    transparent
+  );
+  opacity: var(--night, 0);
+  transition: opacity 600ms;
+}
+
+.bulb {
+  fill: light-dark(#cfe0d4, #fff3c9);
+}
+
+/* Papan nama di atas meja */
+.nameplate {
+  flex: none;
+  width: min(100%, 12.5rem);
+  margin: 1.5rem auto 1.4rem;
+  padding: 0.6rem 0.5rem 0.55rem;
+  border-radius: 0.35rem;
+  background: linear-gradient(#fdfcf8, #e8e4d7);
+  box-shadow:
+    0 0.35rem 0 #b3ae9c,
+    0 0.95rem 1.1rem rgb(0 0 0 / 0.38);
+  color: var(--ink);
+  text-align: center;
+}
+
+.nameplate h2 {
+  font-size: 1.3125rem;
+  font-stretch: 116%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.nameplate span {
+  font-size: 0.9375rem;
+}
+
+/* Alas kulit, tempat map ditumpuk */
+.blotter {
+  display: flex;
+  position: relative;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1rem 0.6rem 0.4rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(160deg, #2a5747, #17382d);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 4px 12px rgb(0 0 0 / 0.4);
+}
+
+.blotter::before {
+  content: "";
+  position: absolute;
+  inset: 0.4rem;
+  border: 1.5px dashed rgb(255 255 255 / 0.3);
+  border-radius: 0.6rem;
+  pointer-events: none;
+}
+
+.lecturer.is-target .blotter {
+  background: linear-gradient(160deg, #3b7a63, #225141);
+}
+
+.blotter:has(.is-fanned) {
+  flex: 1;
+}
+
+.blotter:has(.is-fanned) + .fan {
+  margin-bottom: 6.5rem;
+}
+
+.pile:not(.is-fanned) {
+  display: grid;
+  flex: none;
+  align-content: start;
+  height: 14.6rem;
+  overflow: visible;
+  mask: none;
+}
+
+/* Tertutup: semua map di titik yang sama, tiap map di bawahnya mengintip sedikit. */
+.pile:not(.is-fanned) > .folder {
+  z-index: calc(20 - var(--i));
+  grid-area: 1 / 1;
+  height: 10.4rem;
+  margin: 0;
+  transform: translate(calc(sin(var(--i) * 2.3) * 6px), calc(var(--i) * 10px))
+    rotate(calc(sin(var(--i) * 1.7 + 0.4) * 1.8deg));
+}
+
+.pile:not(.is-fanned) > .folder:nth-child(n + 7) {
+  visibility: hidden;
+}
+
+.pile:not(.is-fanned) > .folder:not(:first-child) .stamp {
+  display: none;
+}
+
+.pile:not(.is-fanned) .front {
+  height: 100%;
+}
+
+.pile:not(.is-fanned) .open {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Digelar: berjajar seperti kolom lain, dengan ruang untuk capnya. */
+.pile.is-fanned .front {
+  min-height: 7.4rem;
+}
+
+.pile.is-fanned .stamp {
+  right: 0.8rem;
+  bottom: calc(var(--lap) + 0.35rem);
+  scale: 0.8;
+  transform-origin: 100% 100%;
+}
+
+.pile:empty::after {
+  content: "Seret atau cap tugas yang sudah selesai, nanti numpuk di sini.";
+  display: grid;
+  place-items: center;
+  height: 11rem;
+  padding: 0 1.75rem;
+  color: #d9ebe2;
+  text-align: center;
+}
+
+.fan {
+  flex: none;
+  align-self: center;
+  padding: 0.6rem 1rem 0.4rem;
+}
+
+.fan[hidden] + .clutter {
+  margin-top: auto;
+}
+
+/* Barang-barang di meja. Hilang kalau tempatnya sempit. */
+.clutter {
+  flex: none;
+  width: 16.5rem;
+  margin: auto auto 0;
+}
+
+.blotter:has(.is-fanned) ~ .clutter {
+  display: none;
+}
+
+.coffee {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.drink {
+  transform-box: view-box;
+  transform-origin: 250px 100px;
+  transition: scale 700ms cubic-bezier(0.4, 0, 0.3, 1);
+  scale: var(--level, 1);
+}
+
+@media (max-height: 47rem) {
+  .banker {
+    display: none;
+  }
+
+  .nameplate {
+    margin-top: 1.25rem;
+  }
+}
+
+@media (max-height: 41rem) {
+  .clutter {
+    display: none;
+  }
+}
+
+/* ---------- Lampu dan rantainya ---------- */
+
+.lamp {
+  position: absolute;
+  top: 4.3rem;
+  right: calc(var(--desk-w) / 2 - 8.9rem);
+  z-index: 6;
+  width: 2.75rem;
+  height: 5.75rem;
+  /* Tidak terlihat. Dibaca lamp.js untuk tahu apakah halaman sedang gelap. */
+  color: light-dark(rgb(255 255 255), rgb(0 0 0));
+  cursor: grab;
+  touch-action: none;
+}
+
+.lamp:active {
+  cursor: grabbing;
+}
+
+.lamp svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(3px 5px 3px rgb(0 0 0 / 0.35));
+}
+
+.chain {
+  fill: none;
+  stroke: #e3b252;
+  stroke-width: 3.6;
+  stroke-dasharray: 0 4.8;
+  stroke-linecap: round;
+}
+
+@media (max-height: 47rem) {
+  .lamp {
+    top: 0;
+  }
+}
+
+/* ---------- Stempel ---------- */
+
+.stamper {
+  position: absolute;
+  right: calc(var(--desk-w) / 2 + 2.4rem);
+  bottom: 2.9rem;
+  z-index: 6;
+  width: 5.75rem;
+  cursor: grab;
+  touch-action: none;
+  transition: translate 200ms var(--settle);
+}
+
+.stamper svg {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.4));
+}
+
+@media (hover: hover) {
+  .stamper:hover {
+    translate: 0 -0.35rem;
+  }
+}
+
+.stamper.is-away {
+  opacity: 0;
+}
+
+/* Stempel yang sedang dipegang, digambar di atas segalanya. */
+.stamper-ghost {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.stamper-ghost svg {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 22px 14px rgb(0 0 0 / 0.38));
+}
+
+/* Setelah ditekan, stempelnya melayang dan semua map yang bisa dicap diberi garis. */
+.stamper[aria-pressed="true"] {
+  animation: hover-stamp 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes hover-stamp {
+  from {
+    translate: 0 -0.5rem;
+    rotate: -4deg;
+  }
+
+  to {
+    translate: 0 -0.9rem;
+    rotate: 3deg;
+  }
+}
+
+.is-stamping .list:not(.pile) > .folder {
+  cursor: pointer;
+}
+
+.is-stamping .list:not(.pile) .front {
+  box-shadow: inset 0 0 0 2.5px var(--stamp);
+}
+
+.list > .folder.is-aimed {
+  z-index: 2;
+  translate: 0 -0.5rem;
+}
+
+.is-stamping .is-aimed .front {
+  box-shadow: 0 0 0 4px var(--stamp);
+}
+
+/* ---------- Layar yang lebih sempit ---------- */
+
+@media (max-width: 68rem) {
+  .lecturer {
+    grid-area: auto;
+    padding: 0 0.9rem 0.9rem;
+    border-radius: 1.1rem 1.1rem 0 0;
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18);
+  }
+
+  .banker,
+  .clutter {
+    display: none;
+  }
+
+  .nameplate {
+    margin-top: 1.2rem;
+  }
+
+  .lamp {
+    top: 0;
+    right: 1.1rem;
+    height: 5.25rem;
+  }
+
+  .stamper {
+    position: relative;
+    right: auto;
+    bottom: auto;
+  }
+}
+
+@media (max-width: 42rem) {
+  .lecturer {
+    margin-top: 0.4rem;
+    padding: 0 1rem 1.5rem;
+    border-radius: 0;
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.18),
+      0 -6px 16px rgb(0 0 0 / 0.28);
+  }
+
+  .nameplate {
+    margin-top: 1.4rem;
+  }
+
+  .blotter:has(.is-fanned) {
+    flex: none;
+  }
+
+  .blotter:has(.is-fanned) + .fan {
+    margin-bottom: 0;
+  }
+
+  /* Hanya kopinya yang ikut ke HP, separuh keluar dari tepi layar. */
+  .only-desk {
+    display: none;
+  }
+
+  .clutter {
+    display: block;
+    position: absolute;
+    top: -1.1rem;
+    right: -3.4rem;
+    margin: 0;
+  }
+
+  .lecturer {
+    overflow: clip;
+  }
+
+  .lamp {
+    right: 0.55rem;
+    height: 4.5rem;
+  }
+
+  .stamper {
+    position: absolute;
+    right: 0.3rem;
+    bottom: 0.45rem;
+    width: 4rem;
+  }
+}
+
+/* ---------- Semua tugas sudah ditumpuk ---------- */
+
+.victory {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 23rem) {
+  .stamper {
+    width: 3.6rem;
+  }
+
+  .tabs [data-tab="tumpuk"] {
+    padding-right: 3.7rem;
+    padding-left: 0.4rem;
+  }
+}

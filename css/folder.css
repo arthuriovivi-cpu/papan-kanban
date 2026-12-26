@@ -1,0 +1,764 @@
+/* ---------- Warna stopmap ---------- */
+
+.abu {
+  --front: #e6e4dd;
+  --back: #c4c1b6;
+}
+
+.kuning {
+  --front: #ffd23f;
+  --back: #e2a90a;
+}
+
+.merah {
+  --front: #ff9cab;
+  --back: #e66c83;
+}
+
+.biru {
+  --front: #90caf6;
+  --back: #569fd9;
+}
+
+.hijau {
+  --front: #a4e096;
+  --back: #64b95d;
+}
+
+.jingga {
+  --front: #ffb26b;
+  --back: #ea8730;
+}
+
+.ungu {
+  --front: #cfb8f4;
+  --back: #a585de;
+}
+
+.toska {
+  --front: #83e0d1;
+  --back: #3fb3a0;
+}
+
+.swatch {
+  position: relative;
+  flex: none;
+  width: 1.1rem;
+  height: 0.78rem;
+  margin-top: 0.15rem;
+  border-radius: 0.1rem 0.15rem 0.15rem 0.15rem;
+  background: var(--front);
+  box-shadow: inset 0 0.12rem 0 var(--back);
+}
+
+.swatch::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 0.55rem;
+  height: 0.2rem;
+  border-radius: 0.1rem 0.15rem 0 0;
+  background: var(--back);
+}
+
+/* ---------- Stopmap ---------- */
+
+.folder {
+  --tab: 1.7rem;
+  /* Bagian bawah map yang tertutup map berikutnya, seperti kartu solitaire. */
+  --lap: 2.15rem;
+  position: relative;
+  flex: none;
+  padding-top: calc(var(--tab) + 0.4rem);
+  color: var(--ink);
+}
+
+.list > .folder + .folder {
+  margin-top: calc(var(--lap) * -1);
+}
+
+li.folder {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  transition: translate 180ms var(--settle);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Lembar belakang */
+.folder::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--tab) - 1px) 0 0;
+  border-radius: 0.55rem 0.55rem 0.75rem 0.75rem;
+  background: var(--back);
+  box-shadow:
+    0 -2px 6px rgb(0 0 0 / 0.2),
+    0 2px 5px rgb(0 0 0 / 0.28);
+}
+
+/* Baris di atas map: lidah bertuliskan mata kuliah, dan penanda deadline. */
+.strip {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  height: var(--tab);
+  padding-right: 0.9rem;
+}
+
+/* Tiap mata kuliah punya letak lidah sendiri, seperti map di laci arsip. */
+.tab {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  margin: 0 1.2rem 0 calc(1.8rem + var(--shelf, 0) * 10%);
+  padding: 0 0.15rem;
+  background: var(--back);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab::before,
+.tab::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(100% - 1px);
+  width: 1.15rem;
+  height: 100%;
+  background: inherit;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 25' preserveAspectRatio='none'%3E%3Cpath d='M0 0h3c4 0 5.5 2 7 5.5l5 14c1.3 3.5 3 5.5 6 5.5H0Z'/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
+}
+
+.tab::before {
+  right: calc(100% - 1px);
+  left: auto;
+  scale: -1 1;
+}
+
+/* Penanda kertas yang menyembul kalau deadline-nya dekat atau lewat. */
+.flag {
+  flex: none;
+  align-self: start;
+  height: calc(var(--tab) + 0.6rem);
+  padding: 0.2rem 0.6rem 0;
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: var(--label);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3rem;
+  white-space: nowrap;
+  rotate: 1.2deg;
+}
+
+.flag.is-late {
+  background: var(--red);
+  color: #fff;
+}
+
+/* Isi map: kertas yang muncul makin banyak seiring langkah yang selesai. */
+.sheets i {
+  position: absolute;
+  top: calc(var(--tab) + var(--n) * 0.14rem);
+  right: calc(0.35rem + var(--n) * 0.16rem);
+  left: calc(0.35rem + var(--n) * 0.1rem);
+  height: 1rem;
+  border-radius: 0.15rem 0.15rem 0 0;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(28 28 32 / 0.3);
+}
+
+.front {
+  position: relative;
+  padding: 0.7rem 0.9rem calc(0.6rem + var(--lap));
+  border-radius: 0.3rem 0.3rem 0.75rem 0.75rem;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.3), transparent 2.6rem),
+    url("../img/karton.webp") 0 0 / 7rem,
+    var(--front);
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 -1px 3px rgb(28 28 32 / 0.2);
+}
+
+.open {
+  display: block;
+  width: 100%;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Seluruh map bisa diklik, bukan cuma judulnya. */
+.open::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--tab) * -1) 0 -0.4rem;
+}
+
+.meta {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.1rem;
+  margin-top: 0.4rem;
+  font-size: 0.9375rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  align-items: center;
+}
+
+.facts > * {
+  white-space: nowrap;
+}
+
+/* Kotak kecil: satu untuk tiap langkah, tercentang kalau selesai. */
+.ticks {
+  display: inline-flex;
+  gap: 0.32rem;
+}
+
+.ticks i {
+  position: relative;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1.5px solid rgb(28 28 32 / 0.75);
+  border-radius: 0.15rem;
+  background: rgb(255 255 255 / 0.55);
+}
+
+/* Centangnya sama dengan yang digores di dalam map. */
+.ticks .is-done::after {
+  content: "";
+  position: absolute;
+  inset: -0.3rem -0.32rem -0.05rem -0.08rem;
+  background: var(--stamp);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 17' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10c1 1 2 2.6 2.8 4C8.4 9.4 11 5.4 15 2.2'/%3E%3C/svg%3E")
+    50% / 100% 100%;
+}
+
+/* Tombol maju. Tenang di map biasa, menonjol di map yang deadline-nya dekat. */
+.next {
+  position: relative;
+  z-index: 1;
+  height: 2.1rem;
+  margin-left: auto;
+  padding: 0 0.8rem;
+  border-radius: 0.4rem;
+  background: rgb(255 255 255 / 0.5);
+  font-weight: 700;
+  transition: scale 120ms;
+}
+
+.folder:has(.flag:not([hidden])) .next,
+.composer .next {
+  background: var(--label);
+  box-shadow: 0 1px 2px rgb(28 28 32 / 0.35);
+}
+
+/* Daerah sentuhnya lebih besar dari yang terlihat. */
+.next::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem -0.5rem;
+}
+
+.next:hover {
+  background: var(--ink) !important;
+  color: #fff;
+}
+
+.folder :focus-visible {
+  outline-color: var(--ink);
+}
+
+@media (hover: hover) {
+  .list:not(.pile) > .folder:hover:not(.is-source) {
+    translate: 0 -0.3rem;
+  }
+}
+
+/* ---------- Map yang sedang dipegang ---------- */
+
+/* Tiruan yang melayang di bawah kursor atau jari */
+.is-floating {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  margin: 0 !important;
+  list-style: none;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.is-floating::before {
+  box-shadow: 0 18px 34px rgb(0 0 0 / 0.42);
+}
+
+/* Tempat yang akan diisi kartu itu */
+.is-source > * {
+  visibility: hidden;
+}
+
+.is-source::before {
+  inset: 0.35rem 0 0;
+  border: 2px dashed rgb(255 255 255 / 0.55);
+  border-radius: 0.7rem;
+  background: rgb(0 0 0 / 0.16);
+  box-shadow: none;
+}
+
+/* Bagian atasnya tertutup map sebelumnya, jadi garisnya mulai lebih bawah. */
+.folder:not(.is-source) + .is-source::before {
+  top: calc(var(--lap) + 0.3rem);
+}
+
+/* Saat digeser ke samping, tempat asalnya memberi tahu apa yang akan terjadi. */
+.is-source[data-move]::after {
+  content: attr(data-move);
+  position: absolute;
+  inset: 0.35rem 1rem 0;
+  display: grid;
+  align-items: center;
+  padding-bottom: 1rem;
+  color: var(--chalk);
+  font-weight: 700;
+}
+
+.is-source[data-move].goes-back::after {
+  justify-items: end;
+}
+
+.is-source[data-move].is-ready::before {
+  border-style: solid;
+  border-color: var(--brass);
+}
+
+.is-landing {
+  opacity: 0;
+}
+
+.is-lifted {
+  z-index: 2;
+  transform: scale(1.03) rotate(-1.5deg);
+}
+
+.is-lifted::before {
+  box-shadow: 0 14px 28px rgb(0 0 0 / 0.42);
+}
+
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing !important;
+}
+
+/* ---------- Kartu untuk menulis tugas ---------- */
+
+.composer {
+  --lap: 0.1rem;
+  margin: 0.35rem 0.65rem 0.4rem;
+}
+
+.composer .front {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  cursor: text;
+}
+
+.composer .plus {
+  display: none;
+}
+
+/* Kata yang dikenali ditandai stabilo. Letaknya persis di balik kotak tulisannya. */
+.composer .marks,
+.composer textarea {
+  grid-area: 1 / 1;
+}
+
+.composer .marks {
+  overflow: hidden;
+  color: transparent;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  user-select: none;
+}
+
+.composer mark {
+  margin: 0 -0.12rem;
+  padding: 0.06rem 0.12rem;
+  border-radius: 0.2rem;
+  background: linear-gradient(#f3ff52, #e6f53a) 0 0 / 100% 100% no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: transparent;
+  animation: swipe 260ms ease-out;
+}
+
+@keyframes swipe {
+  from {
+    background-size: 0% 100%;
+  }
+}
+
+.composer textarea {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  resize: none;
+}
+
+.composer ::placeholder {
+  color: #4b4b52;
+}
+
+.composer:focus-within .front {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 0 0 2px var(--ink);
+}
+
+.composer-more {
+  grid-column: 1 / -1;
+}
+
+.composer.is-open kbd,
+.composer:not(.is-open) :is(.composer-more, .strip) {
+  display: none;
+}
+
+/* Sebelum dipakai, bentuknya garis tempat kartu yang tercetak di kain. */
+.composer:not(.is-open) {
+  padding: 0;
+  color: var(--chalk);
+}
+
+.composer:not(.is-open)::before {
+  display: none;
+}
+
+.composer:not(.is-open) .front {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.8rem 0.9rem;
+  border: 2px dashed rgb(255 255 255 / 0.4);
+  border-radius: 0.7rem;
+  background: none;
+  box-shadow: none;
+  transition: background-color 120ms;
+}
+
+.composer:not(.is-open) .front:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.composer:not(.is-open) .plus {
+  display: block;
+}
+
+.composer:not(.is-open) .marks {
+  display: none;
+}
+
+.composer:not(.is-open) textarea {
+  grid-area: auto;
+}
+
+.composer:not(.is-open) ::placeholder {
+  color: inherit;
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+}
+
+.day {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 2.1rem;
+  padding: 0 0.6rem;
+  border: 1.5px solid rgb(28 28 32 / 0.35);
+  border-radius: 0.4rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.day:hover {
+  border-color: var(--ink);
+}
+
+/* Deadline yang sudah ada menyembul di atas map, sama seperti di map lain. */
+.day.is-chosen {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 100%;
+  gap: 0.4rem;
+  height: calc(var(--tab) + 0.4rem);
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: var(--label);
+  box-shadow: 0 -1px 3px rgb(0 0 0 / 0.25);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transform-origin: 50% 100%;
+  animation: pop-up 320ms var(--settle);
+}
+
+.day.is-chosen span {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.day.is-chosen::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem -0.4rem -0.2rem;
+}
+
+@keyframes pop-up {
+  from {
+    scale: 1 0;
+  }
+}
+
+.days:has(.is-chosen) {
+  margin-top: 0;
+}
+
+.is-learned {
+  visibility: hidden;
+}
+
+.day input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.day:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.composer .meta p {
+  max-width: 13.5rem;
+  color: #45454c;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+/* ---------- Pilihan mata kuliah ---------- */
+
+.tab select {
+  max-width: 100%;
+  height: 100%;
+  padding-right: 0.2rem;
+  overflow: hidden;
+  color: var(--ink);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+select {
+  font: inherit;
+}
+
+select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Browser yang mendukung bisa menampilkan warna stopmap di dalam pilihannya. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    min-height: 0;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  select::picker-icon {
+    content: "";
+    align-self: center;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin: -0.2rem 0.2rem 0 0.1rem;
+    border: solid;
+    border-width: 0 0.13rem 0.13rem 0;
+    rotate: 45deg;
+  }
+
+  select:open::picker-icon {
+    margin-top: 0.2rem;
+    rotate: 225deg;
+  }
+
+  ::picker(select) {
+    margin: 0.35rem 0;
+    padding: 0.35rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: var(--paper);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  option {
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.4rem;
+    padding: 0 0.75rem;
+    border-radius: 0.4rem;
+  }
+
+  option:is(:hover, :focus-visible) {
+    outline: 0;
+    background: #e9e6da;
+  }
+
+  option:checked {
+    font-weight: 700;
+  }
+
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+/* ---------- Cap ---------- */
+
+.stamp {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  display: none;
+  justify-items: center;
+  padding: 0.3rem 0.7rem 0.28rem;
+  border: 0.17rem solid;
+  border-radius: 0.35rem;
+  color: var(--stamp);
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 1.05;
+  transform: rotate(-8deg);
+  mask: url("../img/tinta.webp") 50% / 100% 100%;
+  pointer-events: none;
+}
+
+.is-done .stamp {
+  display: grid;
+}
+
+/* Capnya baru terlihat setelah stempelnya diangkat. */
+.is-uninked .stamp {
+  opacity: 0;
+}
+
+.stamp b {
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+}
+
+.stamp small {
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Isi meja dalam ukuran kecil, di bilah bawah HP ---------- */
+
+.mini {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+}
+
+.mini i {
+  position: relative;
+  width: 2.1rem;
+  height: 1.1rem;
+  border-radius: 0.12rem 0.12rem 0.2rem 0.2rem;
+  background: var(--front);
+  box-shadow:
+    inset 0 0.16rem 0 var(--back),
+    0 -1px 2px rgb(0 0 0 / 0.35);
+}
+
+.mini i + i {
+  margin-top: -0.74rem;
+}
+
+.mini .is-late::after {
+  content: "";
+  position: absolute;
+  top: -0.12rem;
+  right: 0.25rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: #ff5a48;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+.mini:empty::after {
+  content: "";
+  width: 2.1rem;
+  height: 1.1rem;
+  border: 1.5px dashed var(--print);
+  border-radius: 0.2rem;
+}
+
+/* Di HP, tombol "Tugas baru" di atas sudah cukup. Kartunya muncul saat dipakai. */
+@media (max-width: 42rem) {
+  .composer:not(.is-open):has(+ .list:not(:empty)) {
+    display: none;
+  }
+}

@@ -8,11 +8,14 @@
       name="description"
       content="Papan kanban untuk tugas kuliah. Tiap tugas jadi stopmap warna, diseret sampai ke meja dosen."
     />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1b1c1f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#1c6a4e" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#113a2c" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/folder.css" />
+    <link rel="stylesheet" href="css/desk.css" />
+    <link rel="stylesheet" href="css/dialog.css" />
     <script type="module" src="js/app.js"></script>
   </head>
   <body>
@@ -35,15 +38,21 @@
           <kbd>/</kbd>
         </label>
         <p class="summary" id="ringkasan" aria-live="polite">Membuka papan…</p>
-        <p class="sample" id="contoh" hidden>
-          <span>Ini tugas contoh.</span>
-          <button class="link" id="hapus-contoh" type="button">Mulai dari papan kosong</button>
-        </p>
         <p class="warning" id="peringatan" role="alert" hidden></p>
         <div class="filters" id="saringan" role="group" aria-label="Saring tugas"></div>
       </header>
 
-      <nav class="tabs" id="tab" aria-label="Kolom"></nav>
+      <button class="lamp" id="lampu" type="button" aria-pressed="false" aria-label="Lampu meja">
+        <svg aria-hidden="true">
+          <path class="chain" id="lampu-rantai" />
+          <g id="lampu-bandul">
+            <path d="M-3.5-1h7l3 9a6.6 6.6 0 0 1-13 0z" fill="#b57f24" />
+            <path d="M-3.5-1h7l1.6 5h-10.2z" fill="#f0cb77" />
+            <circle cx="0" cy="10" r="6.5" fill="#d9a441" />
+            <circle cx="-2" cy="8" r="2.2" fill="#fbe7b4" />
+          </g>
+        </svg>
+      </button>
 
       <div class="board" id="papan">
         <section class="column" data-column="belum" aria-labelledby="judul-belum">
@@ -53,13 +62,14 @@
             <button class="link tool" id="urutkan" type="button">Urutkan deadline</button>
           </div>
           <form class="composer folder abu" id="tulis" autocomplete="off">
-            <div class="tab">
-              <select id="tulis-matkul" aria-label="Mata kuliah"></select>
+            <div class="strip">
+              <div class="tab"><select id="tulis-matkul" aria-label="Mata kuliah"></select></div>
             </div>
             <div class="front">
               <svg class="icon plus" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
+              <div class="marks" id="tulis-tanda" aria-hidden="true"></div>
               <textarea
                 id="tulis-judul"
                 rows="1"
@@ -80,6 +90,16 @@
             </div>
           </form>
           <ul class="list" id="daftar-belum"></ul>
+          <p class="sample" id="contoh" hidden>
+            Ini tugas contoh.
+            <span class="for-touch"
+              >Geser map ke kanan kalau sudah maju, dan seret stempelnya ke map yang selesai.</span
+            >
+            <span class="for-mouse"
+              >Seret map antar kolom, dan seret stempelnya ke map yang selesai.</span
+            >
+            <button class="link" id="hapus-contoh" type="button">Mulai dari papan kosong</button>
+          </p>
         </section>
 
         <section class="column" data-column="jalan" aria-labelledby="judul-jalan">
@@ -104,11 +124,32 @@
         </section>
 
         <section class="column lecturer" data-column="tumpuk" aria-labelledby="judul-tumpuk">
+          <svg class="banker" viewBox="0 0 320 84" aria-hidden="true">
+            <defs>
+              <linearGradient id="kaca" x2="0" y2="1">
+                <stop stop-color="#54c08a" />
+                <stop offset="0.35" stop-color="#1f8a58" />
+                <stop offset="1" stop-color="#0b5232" />
+              </linearGradient>
+            </defs>
+            <path fill="#b57f24" d="M150 0h20v24h-20z" />
+            <path fill="#f0cb77" d="M153 0h5v24h-5z" />
+            <path
+              fill="url(#kaca)"
+              d="M52 20h216c22 0 36 18 36 38v8c0 5-3 8-8 8H24c-5 0-8-3-8-8v-8c0-20 14-38 36-38Z"
+            />
+            <path fill="#fff" opacity="0.38" d="M54 27h132c4 0 4 7 0 7H50c-5 0-4-7 4-7Z" />
+            <path fill="#d9a441" d="M8 48h9v26H8c-3 0-4-2-4-4V52c0-2 1-4 4-4Z" />
+            <path fill="#d9a441" d="M303 48h9c3 0 4 2 4 4v18c0 2-1 4-4 4h-9z" />
+            <path class="bulb" d="M22 73h276c5 0 5 7 0 7H22c-5 0-5-7 0-7Z" />
+          </svg>
           <div class="nameplate">
             <h2 id="judul-tumpuk">Meja dosen</h2>
             <span id="jumlah-tumpuk"></span>
           </div>
-          <ul class="list pile" id="daftar-tumpuk"></ul>
+          <div class="blotter">
+            <ul class="list pile" id="daftar-tumpuk"></ul>
+          </div>
           <button
             class="link fan"
             id="buka-tumpukan"
@@ -118,43 +159,85 @@
           >
             Lihat semua
           </button>
-          <svg class="clutter" viewBox="0 0 300 170" aria-hidden="true">
-            <!-- pulpen merah untuk mengoreksi -->
-            <g transform="rotate(-24 96 96)">
-              <rect
-                x="22"
-                y="92"
-                width="150"
-                height="13"
-                rx="6.5"
-                fill="#06281d"
-                opacity="0.35"
-                transform="translate(4 9)"
+          <svg class="clutter" viewBox="0 0 320 190" aria-hidden="true">
+            <!-- bantalan tinta, tempat stempelnya berdiri -->
+            <g class="only-desk">
+              <path
+                fill="#000"
+                opacity="0.32"
+                d="M20 144h98l13 34a6 6 0 0 1-6 8H14a6 6 0 0 1-6-8z"
               />
-              <path fill="#d8d5c8" d="m22 98 16-6v13z" />
-              <path fill="#3a3a3f" d="m22 98 6-2.2v4.7z" />
-              <rect x="38" y="92" width="86" height="13" fill="#d9413a" />
-              <rect x="38" y="92" width="86" height="4" fill="#ee6a5f" />
-              <rect x="122" y="91" width="52" height="15" rx="4" fill="#b02c28" />
-              <rect x="134" y="88" width="40" height="4" rx="2" fill="#e9e6da" />
+              <path fill="#16171b" d="M2 170h122v7a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6z" />
+              <path fill="#2f3037" d="M16 132h94l14 38a4 4 0 0 1-4 5H6a4 4 0 0 1-4-5z" />
+              <path fill="#27309c" d="M21 138h84l10 30H11z" />
+              <path fill="#fff" opacity="0.16" d="M21 138h84l1.5 5h-87z" />
             </g>
-            <!-- kopi hitam -->
-            <circle cx="222" cy="92" r="60" fill="#06281d" opacity="0.35" />
-            <circle cx="216" cy="82" r="60" fill="#f3f0e6" />
-            <circle cx="216" cy="82" r="49" fill="none" stroke="#d5d1c1" stroke-width="2" />
-            <circle cx="216" cy="82" r="37" fill="#ffffff" />
-            <circle cx="216" cy="82" r="31" fill="#3b2116" />
-            <path fill="#5d3825" d="M191 74a27 27 0 0 1 34-17 31 31 0 0 0-34 17Z" />
-            <path
-              fill="none"
-              stroke="#ffffff"
-              stroke-width="9"
-              stroke-linecap="round"
-              d="M250 70c12-3 19 3 19 12s-7 15-19 12"
-            />
+            <!-- pulpen merah untuk mengoreksi -->
+            <g class="only-desk" transform="rotate(-62 172 110)">
+              <rect x="106" y="116" width="140" height="11" rx="5.5" fill="#000" opacity="0.32" />
+              <path fill="#d8d5c8" d="m96 110 15-6v12z" />
+              <path fill="#2c2c31" d="m96 110 6-2.3v4.6z" />
+              <path fill="#d9413a" d="M111 104h82v12h-82z" />
+              <path fill="#ef7568" d="M111 104h82v4h-82z" />
+              <rect x="191" y="103" width="48" height="14" rx="4" fill="#a92a26" />
+              <rect x="202" y="100" width="37" height="4" rx="2" fill="#e9e6da" />
+            </g>
+            <g class="coffee" id="kopi">
+              <ellipse cx="259" cy="163" rx="60" ry="20" fill="#000" opacity="0.32" />
+              <ellipse cx="250" cy="158" rx="62" ry="22" fill="#c9c3b1" />
+              <ellipse cx="250" cy="153" rx="62" ry="22" fill="#f8f5ec" />
+              <ellipse cx="250" cy="152" rx="36" ry="11" fill="#dfd9c9" />
+              <path
+                fill="none"
+                stroke="#e9e4d6"
+                stroke-width="9"
+                stroke-linecap="round"
+                d="M210 108c-18-5-30 3-28 16 2 14 18 21 36 17"
+              />
+              <path fill="#f4f0e5" d="M206 96c0 32 9 50 26 59h36c17-9 26-27 26-59z" />
+              <path fill="#d5cfbe" d="M262 155h6c17-9 26-27 26-59h-13c0 30-5 49-19 59Z" />
+              <ellipse cx="250" cy="96" rx="44" ry="15" fill="#fff" />
+              <ellipse cx="250" cy="97" rx="38" ry="11.5" fill="#d9d3c2" />
+              <ellipse class="drink" cx="250" cy="98.5" rx="36" ry="9.8" fill="#3b2116" />
+              <path
+                class="drink"
+                fill="#7a5038"
+                d="M222 96c6-4 15-6 25-6-8 2-15 4-20 8-3 1-7 0-5-2Z"
+              />
+            </g>
           </svg>
         </section>
       </div>
+
+      <div class="dock">
+        <nav class="tabs" id="tab" aria-label="Kolom"></nav>
+        <button
+          class="stamper"
+          id="stempel"
+          type="button"
+          aria-pressed="false"
+          aria-label="Stempel. Tekan, lalu pilih map yang sudah selesai"
+        >
+          <svg viewBox="0 0 96 112" aria-hidden="true">
+            <path class="ink" fill="#27309c" d="M10 98h76v8a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" />
+            <path fill="#8d5a2c" d="M5 82h86v14a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" />
+            <path fill="#d9a05b" d="M14 68h68l9 14H5z" />
+            <path fill="#7a2117" d="M34 74c0-5 6-7 14-7s14 2 14 7-6 6-14 6-14-1-14-6Z" />
+            <path
+              fill="#d8402f"
+              d="M48 3c15 0 24 10 24 23 0 14-11 18-12 30-.6 7 1 12 3 16-4 4-26 4-30 0 2-4 3.6-9 3-16-1-12-12-16-12-30C24 13 33 3 48 3Z"
+            />
+            <path fill="#d9a441" d="M35.7 58h24.6l.5 6H35.2z" />
+            <path
+              fill="#fff"
+              opacity="0.45"
+              d="M35 12c-5 5-6 13-3 20 1.5 3 5 2 4.5-1-1-6 0-11 4-16 2.5-3-2.5-6-5.5-3Z"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <div class="light" aria-hidden="true"></div>
       <p class="keys" aria-hidden="true">
         <kbd>Spasi</kbd> angkat <kbd>Enter</kbd> buka <kbd>←</kbd> <kbd>→</kbd> pindah kartu
       </p>
@@ -162,15 +245,22 @@
 
     <dialog class="detail" id="detail" aria-label="Rincian tugas">
       <form method="dialog" class="folder abu" id="detail-form">
-        <div class="tab"><select id="detail-matkul" aria-label="Mata kuliah"></select></div>
+        <div class="strip">
+          <div class="tab"><select id="detail-matkul" aria-label="Mata kuliah"></select></div>
+        </div>
         <div class="paper">
           <textarea id="detail-judul" rows="1" maxlength="200" aria-label="Judul tugas"></textarea>
-          <fieldset class="places" id="detail-posisi">
-            <legend>Posisi</legend>
-          </fieldset>
           <div class="fields">
-            <label>Deadline <input type="date" id="detail-tanggal" /></label>
-            <label>Jam <input type="time" id="detail-jam" /></label>
+            <label
+              >Deadline
+              <span class="value" id="detail-tanggal-teks" aria-hidden="true"></span>
+              <input type="date" id="detail-tanggal" />
+            </label>
+            <label
+              >Jam
+              <span class="value" id="detail-jam-teks" aria-hidden="true"></span>
+              <input type="time" id="detail-jam" />
+            </label>
             <button class="link" type="button" id="detail-tanpa-deadline">Hapus deadline</button>
           </div>
           <div class="steps">
@@ -185,18 +275,25 @@
             />
           </div>
           <label class="note"
-            >Catatan <textarea id="detail-catatan" rows="3" maxlength="4000"></textarea>
+            >Catatan <textarea id="detail-catatan" rows="2" maxlength="4000"></textarea>
           </label>
+          <fieldset class="places" id="detail-posisi">
+            <legend>Posisi</legend>
+          </fieldset>
           <div class="actions">
             <button class="link" type="button" id="detail-hapus">Hapus tugas</button>
             <button class="solid" value="tutup">Tutup</button>
           </div>
         </div>
+        <div class="cover" id="detail-sampul" aria-hidden="true">
+          <b></b>
+          <span>STOPMAP FOLIO</span>
+        </div>
       </form>
     </dialog>
 
     <dialog class="labels" id="matkul" aria-labelledby="matkul-judul">
-      <form method="dialog" id="matkul-form">
+      <form method="dialog">
         <h2 id="matkul-judul">Mata kuliah</h2>
         <p>Warna stopmapnya ikut warna mata kuliah.</p>
         <ul id="matkul-daftar"></ul>

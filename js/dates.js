@@ -40,7 +40,7 @@ export function deadline({ due, time }) {
 
 export const clock = (time) => time.replace(":", ".");
 
-const shortDate = (date) => `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+export const shortDate = (date) => `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 export const fullDate = (date) => `${shortDate(date)} ${date.getFullYear()}`;
 
 /**
@@ -74,6 +74,13 @@ function dayText(day, distance) {
   const date = fromDay(day);
   if (distance < 7) return `${DAYS[date.getDay()]} ${shortDate(date)}`;
   return distance < 300 ? shortDate(date) : fullDate(date);
+}
+
+/** Untuk isian deadline: "Minggu, 27 Des". Tahunnya ditulis kalau masih lama. */
+export function longDay(day, now) {
+  const date = fromDay(day);
+  const near = Math.abs(daysBetween(toDay(now), day)) < 300;
+  return `${DAYS[date.getDay()]}, ${near ? shortDate(date) : fullDate(date)}`;
 }
 
 /** Tulisan kecil di cap: seberapa telat tugasnya saat ditumpuk. */

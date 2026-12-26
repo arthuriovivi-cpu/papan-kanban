@@ -1,0 +1,562 @@
+dialog {
+  width: min(36rem, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  /* Kertasnya selalu terang, jadi ikon bawaan browser di isian tanggal harus gelap. */
+  color-scheme: light;
+  scrollbar-width: thin;
+}
+
+/* Fokus awal ada di dialognya sendiri, garis tepinya tidak perlu terlihat. */
+dialog:focus-visible {
+  outline: 0;
+}
+
+dialog :focus-visible {
+  outline-color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(4 20 15 / 0.62);
+}
+
+dialog .solid {
+  background: var(--ink);
+  color: #fff;
+}
+
+dialog .solid:hover {
+  background: #000;
+}
+
+/* Ketukan cepat yang ditujukan ke papan tidak boleh mengenai isian yang baru muncul. */
+dialog[open] > form {
+  animation: arrive 320ms;
+}
+
+@keyframes arrive {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
+/* ---------- Map yang terbuka ---------- */
+
+/* Menempel dari atas, tidak di tengah. Kalau di tengah, menambah langkah menggeser
+   seluruh map dan ketukan yang sedang berlangsung jadi meleset. */
+.detail {
+  --from-top: max(1rem, 6dvh);
+  margin-top: var(--from-top);
+  overflow: visible;
+}
+
+/* Yang bergulir hanya kertasnya. Mapnya dan tombol di bawahnya tetap terlihat. */
+.detail .folder {
+  --tab: 2.2rem;
+  display: flex;
+  max-height: calc(100dvh - var(--from-top) - 1rem);
+  padding: calc(var(--tab) + 0.75rem) 0.75rem 0.75rem;
+  perspective: 1500px;
+}
+
+.detail .folder::before {
+  background:
+    linear-gradient(rgb(0 0 0 / 0.05), transparent 6rem),
+    url("../img/karton.webp") 0 0 / 7rem,
+    var(--front);
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow:
+    inset 0 0 0 2px var(--back),
+    0 24px 60px rgb(0 0 0 / 0.5);
+}
+
+.detail .tab {
+  font-size: 0.9375rem;
+}
+
+/* Kertas folio: garis tepi merah, dan langkah-langkahnya tertulis di atas garis biru. */
+.paper {
+  --side: 3.1rem;
+  position: relative;
+  flex: 1;
+  padding: 1.1rem 1.1rem 0 calc(var(--side) + 0.8rem);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border-radius: 0.2rem;
+  background: linear-gradient(
+      90deg,
+      transparent var(--side),
+      #e8a29d var(--side) calc(var(--side) + 1.5px),
+      transparent calc(var(--side) + 1.5px)
+    )
+    var(--paper);
+  background-attachment: local;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  scrollbar-width: thin;
+}
+
+#detail-judul {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+  resize: none;
+}
+
+#detail-judul:focus-visible {
+  box-shadow: 0 0.2rem 0 -0.05rem var(--ink);
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  align-items: end;
+  margin-top: 0.75rem;
+}
+
+.fields label,
+.note {
+  display: grid;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.fields label {
+  flex: 0 1 9.5rem;
+  min-width: 0;
+}
+
+.fields label + label {
+  flex-basis: 7rem;
+}
+
+/* Isian ditulis di atas garis, seperti di formulir. */
+.fields input,
+.note textarea,
+.steps input:not([type="checkbox"]),
+.add input,
+.labels li input {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--rule);
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Tanggal dan jam ditulis dengan gaya kita sendiri. Isian aslinya ada di atasnya,
+   transparan, dan baru terlihat saat diketik dengan keyboard. */
+.fields label {
+  position: relative;
+}
+
+.value {
+  height: 2.25rem;
+  border-bottom: 1.5px solid var(--rule);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 2.25rem;
+  white-space: nowrap;
+}
+
+.fields input {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.25rem;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fields label:has(:disabled) .value {
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .fields input:focus-visible {
+    background: var(--paper);
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .fields label:focus-within .value {
+    border-bottom-color: var(--ink);
+    box-shadow: 0 1.5px 0 var(--ink);
+  }
+}
+
+:is(.fields, .note, .steps, .add, .labels li)
+  :is(input:not([type="checkbox"]), textarea):focus-visible {
+  border-bottom-color: var(--ink);
+  box-shadow: 0 1.5px 0 var(--ink);
+}
+
+.fields .link {
+  height: 2.25rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.steps {
+  margin-top: 1.25rem;
+}
+
+.steps h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.steps h3 span {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.steps li {
+  display: flex;
+  position: relative;
+  align-items: center;
+}
+
+/* Kotak centangnya di luar garis merah, seperti nomor soal. */
+.steps [type="checkbox"] {
+  position: absolute;
+  left: calc(var(--side) * -0.5 - 1.7rem);
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  margin: 0;
+  border-radius: 0.3rem;
+  appearance: none;
+  cursor: pointer;
+}
+
+.steps [type="checkbox"]::before {
+  content: "";
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.22rem;
+}
+
+/* Centangnya digores pulpen. */
+.steps [type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem -0.3rem 0.15rem 0.1rem;
+  background: var(--stamp);
+  clip-path: inset(0 100% 0 0);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='4.2' d='M9 20c2 2 3.5 5 5 8 3-9 9-17 17-23'/%3E%3C/svg%3E")
+    50% / contain no-repeat;
+  transition: clip-path 220ms ease-out;
+}
+
+.steps [type="checkbox"]:checked::after {
+  clip-path: inset(0);
+}
+
+.steps .is-done input {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+.steps li button,
+.labels li button {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.steps li button {
+  position: absolute;
+  right: -0.6rem;
+}
+
+.steps li input:not([type="checkbox"]) {
+  padding-right: 2rem;
+  text-overflow: ellipsis;
+}
+
+.steps li button:hover,
+.labels li button:hover {
+  background: rgb(0 0 0 / 0.07);
+  color: var(--ink);
+}
+
+#detail-langkah-baru::placeholder {
+  color: var(--ink-soft);
+}
+
+.note {
+  margin-top: 1.25rem;
+}
+
+.note textarea {
+  height: auto;
+  min-height: 3.5rem;
+  padding: 0.3rem 0;
+  line-height: 1.45;
+  resize: none;
+}
+
+/* Pindah kolom dari dalam map. */
+.places {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 1.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.55rem;
+}
+
+.places legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.places label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+
+.places label + label {
+  border-left: 2px solid var(--ink);
+}
+
+.places input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.places label:has(:checked) {
+  background: var(--front);
+  font-weight: 700;
+}
+
+.places label:first-of-type {
+  border-radius: 0.4rem 0 0 0.4rem;
+}
+
+.places label:last-of-type {
+  border-radius: 0 0.4rem 0.4rem 0;
+}
+
+.places label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.detail .actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 1.4rem -1.1rem 0 calc(var(--side) * -1 - 0.8rem);
+  padding: 0.75rem 1.1rem;
+  border-top: 1.5px solid var(--rule);
+  background: var(--paper);
+}
+
+.actions .solid {
+  margin-left: auto;
+}
+
+.actions .link {
+  height: 2.75rem;
+  color: var(--ink-soft);
+}
+
+/* Sampul depan: tertutup sebentar, lalu dibuka seperti map sungguhan. */
+.cover {
+  position: absolute;
+  inset: calc(var(--tab) + 0.4rem) 0 0;
+  z-index: 3;
+  display: none;
+  align-content: space-between;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border-radius: 0.3rem 0.3rem 0.75rem 0.75rem;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.3), transparent 5rem),
+    url("../img/karton.webp") 0 0 / 7rem,
+    var(--front);
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow: 0 -1px 3px rgb(28 28 32 / 0.25);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+.cover.is-shown {
+  display: grid;
+}
+
+.cover b {
+  font-size: 1.5rem;
+  line-height: 1.22;
+}
+
+.cover span {
+  justify-self: center;
+  padding: 0.2rem 1rem;
+  border: 2px solid;
+  outline: 1px solid;
+  outline-offset: 2px;
+  font-size: 1.375rem;
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Daftar mata kuliah, di kertas folio yang sama ---------- */
+
+.labels {
+  width: min(29rem, 100% - 2rem);
+  border-radius: 0.3rem;
+}
+
+.labels form {
+  --side: 3.1rem;
+  padding: 1.4rem 1.2rem 1.2rem calc(var(--side) + 0.8rem);
+  background: linear-gradient(
+      90deg,
+      transparent var(--side),
+      #e8a29d var(--side) calc(var(--side) + 1.5px),
+      transparent calc(var(--side) + 1.5px)
+    )
+    var(--paper);
+}
+
+.labels h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+}
+
+.labels p {
+  margin: 0.2rem 0 0.8rem;
+  color: var(--ink-soft);
+}
+
+.labels li {
+  display: flex;
+  position: relative;
+  align-items: center;
+  border-bottom: 1.5px solid var(--rule);
+}
+
+/* Stopmap kecil di luar garis merah */
+.labels li::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--side) * -0.5 - 1.55rem);
+  width: 1.5rem;
+  height: 1.05rem;
+  border-radius: 0.12rem 0.2rem 0.2rem;
+  background: var(--front);
+  box-shadow:
+    inset 0 0.2rem 0 var(--back),
+    0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+.labels li input {
+  flex: 1;
+  border: 0;
+}
+
+.labels li select {
+  flex: none;
+  height: 2.25rem;
+  padding: 0 0.4rem;
+  border-radius: 0.3rem;
+  background: none;
+  color: var(--ink);
+}
+
+.labels li button {
+  margin-right: -0.6rem;
+}
+
+.add ::placeholder {
+  color: var(--ink-soft);
+}
+
+.labels .actions {
+  margin-top: 1.2rem;
+}
+
+@media (max-width: 42rem) {
+  /* Tanpa ini, tombol di belakangnya tampak seperti lidah map kedua. */
+  dialog::backdrop {
+    background: rgb(4 20 15 / 0.84);
+  }
+
+  .detail {
+    --from-top: 1rem;
+  }
+
+  .detail .folder {
+    padding-inline: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .paper {
+    --side: 2.8rem;
+  }
+
+  .places label {
+    font-size: 0.8125rem;
+  }
+
+  .fields {
+    column-gap: 1rem;
+  }
+
+  .fields label {
+    flex: 1 1 7.9rem;
+  }
+
+  .fields label + label {
+    flex: 1 1 5.5rem;
+  }
+}
